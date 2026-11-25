@@ -1,0 +1,110 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quick Access</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f4f6fa;
+    padding: 20px;
+}
+
+.container {
+    width: 100%;
+    max-width: 400px;
+}
+
+.tabs {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.tab {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 15px;
+    width: 100%;
+    min-height: 85px;
+    padding: 20px;
+    text-decoration: none;
+    color: white;
+    border-radius: 15px;
+    font-size: 20px;
+    font-weight: bold;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.12);
+    transition: 0.2s;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.marking {
+    background: #174a83;
+}
+
+.question {
+    background: #16845b;
+}
+
+.tab:active {
+    transform: scale(0.97);
+}
+
+.icon {
+    font-size: 30px;
+}
+
+@media (max-width: 480px) {
+    .container {
+        max-width: 100%;
+    }
+
+    .tab {
+        min-height: 95px;
+        font-size: 19px;
+        border-radius: 12px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="tabs">
+
+        <a href="YOUR_PDF_LINK_HERE"
+           target="_blank"
+           class="tab marking">
+            <span class="icon">📄</span>
+            <span>View Marking</span>
+        </a>
+
+        <a href="https://mail.google.com/"
+           target="_blank"
+           class="tab question">
+            <span class="icon">📧</span>
+            <span>Check Question List</span>
+        </a>
+
+    </div>
+
+</div>
+
+</body>
+</html>
