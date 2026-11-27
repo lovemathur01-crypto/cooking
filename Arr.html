@@ -8,6 +8,7 @@
 <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;font-family:"IBM Plex Sans","Segoe UI",Arial,sans-serif;background:#eef3f8;color:#172033}
@@ -189,6 +190,9 @@ input,select,button,textarea{font-family:inherit}
 .busy-entry{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border:1px solid #dbe3ec;border-radius:8px;margin-top:8px;background:#fff}
 .busy-note{font-size:10.5px;line-height:1.5;margin-top:8px;padding:5px 8px;border:1px solid #bfdbfe;border-radius:5px;background:#eff6ff;color:#1e3a8a}
 @media(max-width:850px){.busy-grid{grid-template-columns:1fr}}
+.exam-name{width:100%;padding:9px 10px;border:1px solid #cbd5e1;border-radius:7px;font-size:15px;font-weight:700;background:#fff;color:#172033}
+.dark .exam-name{background:#0f172a;color:#e2e8f0;border-color:#475569}
+@media screen{body.term .exam-name{background:#000!important;color:#fff!important;border:1px solid #666;border-radius:0}}
 
 /* ---------- Dark mode (web interface only; duty chart, print and exports stay light) ---------- */
 .header{position:relative}
@@ -362,32 +366,37 @@ Expected columns: <b>Teacher Name, Day, 1st IP, 2nd IP, 3rd IP, 4th IP, Lunch Br
 
 <div class="card">
 <h2>$ set --flags exam,extra</h2>
-<div class="info">Select the teacher and tick the IPs. In those IPs the teacher is busy, so <b>the teacher gets a column in the Duty Chart and a substitute is arranged for their class</b> (the teacher is orange in the chart). <b>If their class in that IP is X or XII, no substitute is needed.</b> Free and Lunch IPs also need no substitute. Busy teachers are never given a substitution duty in their own busy IPs, but can take duties in their other free IPs. <b>In an IP where someone is on Examination Duty, teachers who are not on exam duty and have class X or XII become free and are eligible for substitution.</b> A teacher can be added to both Examination Duty and Extra Class. Adding the same teacher again updates their IPs.</div>
+<div class="info"><b>Step 1 – Examinations:</b> click <b>+ Add Exam</b>, type its name (e.g. FA 2, Unit Test, Half-Yearly), tick the classes taking it and the IPs when it is held. Use <b>✕ Delete</b> to remove an exam; rename it any time by editing its name. In those IPs, every teacher who is teaching one of those classes becomes <b>free</b> (marked * in the summary) and can take substitution duty. <b>Step 2 – Teachers on duty:</b> choose the teacher, the exam and the IPs (1st–8th). IPs you give a teacher are also counted as exam IPs automatically. Teachers on Examination Duty / Extra Class get their own (orange) column; their classes need a substitute unless the class is in a running exam. They never get a duty in their own busy IPs. Adding the same teacher again updates that exam's IPs.</div>
+<h3>Examinations (add as many as run today)</h3>
+<div class="busy-grid" id="examSchedBox"></div>
+<div class="actions"><button class="btn success" onclick="addExam()">+ Add Exam</button><button class="btn light" onclick="resetSched()">Reset to FA 2 / Pre-Board</button></div>
+<h3 style="margin-top:16px">Teachers on Duty</h3>
 <div class="busy-grid">
 <div class="absent-panel exam-panel">
-<h3>Examination Duty</h3><p class="small muted">Select teacher and IPs (1st to 5th)</p>
+<h3>Examination Duty</h3><p class="small muted">Pick teacher and exam; the exam's IPs are ticked for you. Adjust, then Add.</p>
 <select id="examTeacher" onchange="busyTeacherChanged('exam')"><option value="">-- Select Teacher --</option></select>
+<select id="examType" style="margin-top:6px" onchange="busyTeacherChanged('exam')"></select>
 <div id="examIPs" class="ip-checks"></div>
 <div class="actions" style="margin-top:6px">
 <button class="btn primary" onclick="addBusy('exam')">+ Add / Update</button>
-<button class="btn light" onclick="selectAllBusyIPs('exam',true)">All 1st–5th</button>
+<button class="btn light" onclick="selectAllBusyIPs('exam',true)">All 1st–8th</button>
 <button class="btn light" onclick="selectAllBusyIPs('exam',false)">Clear Ticks</button>
 </div>
 <div id="examList"></div>
 </div>
 <div class="absent-panel extra-panel">
-<h3>Extra Class</h3><p class="small muted">Select teacher and IPs (6th to 8th)</p>
+<h3>Extra Class</h3><p class="small muted">Teacher and IPs (1st to 8th)</p>
 <select id="extraTeacher" onchange="busyTeacherChanged('extra')"><option value="">-- Select Teacher --</option></select>
 <div id="extraIPs" class="ip-checks"></div>
 <div class="actions" style="margin-top:6px">
 <button class="btn primary" onclick="addBusy('extra')">+ Add / Update</button>
-<button class="btn light" onclick="selectAllBusyIPs('extra',true)">All 6th–8th</button>
+<button class="btn light" onclick="selectAllBusyIPs('extra',true)">All 1st–8th</button>
 <button class="btn light" onclick="selectAllBusyIPs('extra',false)">Clear Ticks</button>
 </div>
 <div id="extraList"></div>
 </div>
 </div>
-<div class="actions"><button class="btn danger" onclick="clearBusy()">Remove All Examination Duty & Extra Class</button></div>
+<div class="actions"><button class="btn danger" onclick="clearBusy()">Remove All Examination Duty &amp; Extra Class</button></div>
 </div>
 </section>
 
@@ -412,6 +421,7 @@ Expected columns: <b>Teacher Name, Day, 1st IP, 2nd IP, 3rd IP, 4th IP, Lunch Br
 <button class="btn warning" onclick="printDutyChart()">print</button>
 <button class="btn purple" onclick="downloadPDFPortrait()">pdf --portrait</button>
 <button class="btn success" onclick="downloadPNG()">png --hq</button>
+<button class="btn success" onclick="downloadExcelFormatted()">xlsx --format</button>
 <button class="btn secondary" onclick="savePlan()">save</button>
 <button class="btn danger" onclick="lockChart()" id="lockBtn">lock</button>
 <button class="btn danger" onclick="clearArrangement()">clear</button>
@@ -427,7 +437,7 @@ Expected columns: <b>Teacher Name, Day, 1st IP, 2nd IP, 3rd IP, 4th IP, Lunch Br
 
 <section id="tab6" class="tab">
 <div class="card no-print"><h2>$ out --render</h2><div class="info">Make any corrections in Tab 5 first, then click <b>refresh</b>.</div>
-<div class="actions"><button class="btn primary" onclick="refreshPrintChart()">refresh</button><button class="btn warning" onclick="printDutyChart()">print</button><button class="btn purple" onclick="downloadPDFPortrait()">pdf --portrait</button><button class="btn success" onclick="downloadPNG()">png --hq</button><button class="btn secondary" onclick="savePlan()">save</button></div></div>
+<div class="actions"><button class="btn primary" onclick="refreshPrintChart()">refresh</button><button class="btn warning" onclick="printDutyChart()">print</button><button class="btn purple" onclick="downloadPDFPortrait()">pdf --portrait</button><button class="btn success" onclick="downloadPNG()">png --hq</button><button class="btn success" onclick="downloadExcelFormatted()">xlsx --format</button><button class="btn secondary" onclick="savePlan()">save</button></div></div>
 <div class="card"><div id="printChartContent"><div class="muted">stdout: (empty)</div></div></div>
 </section>
 
@@ -463,12 +473,19 @@ const DAY_NAMES=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 const STORAGE_KEY="HIS_TIMETABLE_DUTY_PLANS_V4";
 let timetable={},importedRows=[],validation=null,generated=null;
 
-/* Examination Duty (1st-5th IP) and Extra Class (6th-8th IP): teacher is present but busy */
+/* Examination Duty (any IP) and Extra Class (any IP): teacher is present but busy.
+   Two exams can run on the same day: FA 2 and Pre-Board, each with its own classes and IPs. */
+const ROMAN=["","I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII"];
 const BUSY_TYPES={
- exam:{label:"Examination Duty",short:"Exam",range:[0,1,2,3,4]},
- extra:{label:"Extra Class",short:"Extra",range:[5,6,7]}
+ exam:{label:"Examination Duty",short:"Exam",range:[0,1,2,3,4,5,6,7]},
+ extra:{label:"Extra Class",short:"Extra",range:[0,1,2,3,4,5,6,7]}
 };
-let busy={exam:{},extra:{}};
+/* Exams are fully editable: examSched = { id: {name, ips:[0-7], classes:[1-12]} } (add / rename / delete in Tab 3) */
+const defSched=()=>({fa2:{name:"FA 2",ips:[],classes:[1,2,3,4,5,6,7,8,9,11]},pb:{name:"Pre-Board",ips:[],classes:[10,12]}});
+const LEGACY_NAMES={fa2:"FA 2",pb:"Pre-Board"};
+function normSched(s){const o={};Object.keys(s||{}).forEach(id=>{const x=s[id]||{};o[id]={name:normalize(x.name)||LEGACY_NAMES[id]||"Exam",ips:Array.isArray(x.ips)?x.ips.slice():[],classes:Array.isArray(x.classes)?x.classes.slice():[]}});return o}
+function examName(id){return examSched[id]?examSched[id].name:"Exam"}
+let busy={exam:{},extra:{}},examSched=defSched();
 
 /* ---------- helpers ---------- */
 function normalize(v){return String(v??"").replace(/\u00a0/g," ").trim().replace(/\r\n/g,"\n").replace(/\r/g,"\n").replace(/[ \t]+/g," ")}
@@ -689,28 +706,49 @@ function getAbsenceConfig(){
 
 /* ---------- Examination Duty & Extra Class ---------- */
 function ipLabel(i){return PERIODS[i].replace(" IP","")}
-/* Classes that never need a substitute during Examination Duty / Extra Class */
-const EXEMPT_CLASSES=["X","XII","10","12","10TH","12TH"];
-function isExemptClass(v){
- return normalize(v).toUpperCase().split("\n").some(line=>{
+function examOf(e,p){const id=e.exams&&e.exams[p];if(id&&examSched[id])return id;return examSched.fa2?"fa2":(Object.keys(examSched)[0]||"fa2")}
+/* Class numbers (1-12) found in a timetable cell, e.g. "XII-Science\nChemistry" -> [12] */
+function classNums(v){
+ const R={I:1,II:2,III:3,IV:4,V:5,VI:6,VII:7,VIII:8,IX:9,X:10,XI:11,XII:12},out=[];
+ normalize(v).toUpperCase().split("\n").forEach(line=>{
   const tok=line.trim().replace(/^CLASS\s*/,"").split(/[\s\-–—\/,()]+/)[0].replace(/[^A-Z0-9]/g,"");
-  return EXEMPT_CLASSES.includes(tok);
+  const m=tok.match(/^(\d{1,2})(ST|ND|RD|TH)?[A-Z]?$/),n=R[tok]||(m?Number(m[1]):0);
+  if(n>=1&&n<=12)out.push(n);
  });
+ return out;
 }
+/* IPs in which an exam runs: ticked in the schedule + IPs of present teachers on duty for it */
+function examRunIPs(day,id){
+ const s=new Set(examSched[id].ips);
+ Object.values(busy.exam).forEach(e=>{if(timetable[day]&&timetable[day][e.name])e.periods.forEach(p=>{if(examOf(e,p)===id)s.add(p)})});
+ return[...s].sort((a,b)=>a-b);
+}
+function classInExam(day,v,pi){
+ const nums=classNums(v);
+ return nums.length>0&&Object.keys(examSched).some(id=>examRunIPs(day,id).includes(pi)&&nums.some(n=>examSched[id].classes.includes(n)));
+}
+function examLines(day){return Object.keys(examSched).map(id=>({id,ips:examRunIPs(day,id)})).filter(x=>x.ips.length)}
+function examClassText(id){return examSched[id].classes.length?examSched[id].classes.map(n=>ROMAN[n]).join(", "):"none"}
+function busyFmt(ty,e){return ty==="exam"?e.periods.map(p=>ipLabel(p)+" ["+examName(examOf(e,p))+"]").join(", "):e.periods.map(ipLabel).join(", ")}
+
 function getBusyColumns(day,absence){
  const c={};
  Object.keys(BUSY_TYPES).forEach(ty=>Object.keys(busy[ty]).forEach(k=>{
   const e=busy[ty][k];
   if(absence[k]||!timetable[day]||!timetable[day][e.name])return;
-  if(!c[k])c[k]={name:e.name,types:[],periods:[],busy:true};
+  if(!c[k])c[k]={name:e.name,types:[],parts:[],periods:[],busy:true};
   c[k].types.push(BUSY_TYPES[ty].label);
+  if(ty==="exam"){
+   const by={};e.periods.forEach(p=>{const x=examOf(e,p);(by[x]=by[x]||[]).push(p)});
+   Object.keys(by).forEach(x=>c[k].parts.push(examName(x)+": "+by[x].map(ipLabel).join(", ")));
+  }else c[k].parts.push("Extra: "+e.periods.map(ipLabel).join(", "));
   e.periods.forEach(p=>{if(!c[k].periods.includes(p))c[k].periods.push(p)});
  }));
  Object.values(c).forEach(x=>{
   x.periods.sort((a,b)=>a-b);
   x.type=x.types.join(" + ");
-  x.label=x.type+" ("+x.periods.map(ipLabel).join(", ")+")";
-  delete x.types;
+  x.label=x.type+" ("+x.parts.join(" | ")+")";
+  delete x.types;delete x.parts;
  });
  return c;
 }
@@ -720,15 +758,10 @@ function busyP(t,p){
  return pi>=0&&Object.keys(BUSY_TYPES).some(ty=>busy[ty][k]&&busy[ty][k].periods.includes(pi));
 }
 function busySig(){
- return Object.keys(BUSY_TYPES).map(ty=>Object.keys(busy[ty]).sort().map(k=>k+":"+busy[ty][k].periods.join(",")));
+ return[Object.keys(BUSY_TYPES).map(ty=>Object.keys(busy[ty]).sort().map(k=>k+":"+busy[ty][k].periods.map(p=>p+(busy[ty][k].exams?busy[ty][k].exams[p]:"")).join(","))),
+  Object.keys(examSched).map(id=>id+examSched[id].name+":"+examSched[id].ips.join(",")+"/"+examSched[id].classes.join(","))];
 }
-/* IPs in which at least one (present) teacher is on Examination Duty */
-function examPeriodSet(day){
- const s=new Set();
- Object.values(busy.exam).forEach(e=>{if(timetable[day]&&timetable[day][e.name])e.periods.forEach(p=>s.add(p))});
- return s;
-}
-/* Effective free: really free, OR teaching class X/XII during an exam IP (and not busy themselves) */
+/* Effective free: really free, OR teaching a class that is in a running exam in that IP (and not busy themselves) */
 function effFree(day,t,p){
  const row=(timetable[day]||{})[t];
  if(!row||busyP(t,p))return false;
@@ -736,12 +769,68 @@ function effFree(day,t,p){
  if(isFree(v))return true;
  if(isNA(v))return false;
  const pi=PERIODS.indexOf(p);
- return pi>=0&&isExemptClass(v)&&examPeriodSet(day).has(pi);
+ return pi>=0&&classInExam(day,v,pi);
 }
 function buildBusyForms(){
  Object.keys(BUSY_TYPES).forEach(ty=>{
   document.getElementById(ty+"IPs").innerHTML=BUSY_TYPES[ty].range.map(i=>`<label class="ip-check"><input type="checkbox" class="busy-ip-${ty}" value="${i}"> ${escapeHTML(PERIODS[i])}</label>`).join("");
  });
+}
+function buildExamSchedUI(){
+ const ids=Object.keys(examSched);
+ document.getElementById("examSchedBox").innerHTML=ids.length?ids.map(id=>{
+  const s=examSched[id];
+  return `<div class="absent-panel exam-panel">
+  <div style="display:flex;gap:6px;align-items:center"><input type="text" class="exam-name" value="${escapeHTML(s.name)}" placeholder="Exam name (e.g. FA 2, Unit Test)" onchange="renameExam('${id}',this)"><button class="btn danger" style="margin:0;white-space:nowrap" title="Delete this exam" onclick="delExam('${id}')">✕ Delete</button></div>
+  <div class="small muted" style="margin-top:10px">Classes taking this exam <button class="btn light" style="padding:3px 9px;margin:0 0 0 6px" onclick="setAll('${id}','cls',true)">All</button><button class="btn light" style="padding:3px 9px;margin:0 0 0 4px" onclick="setAll('${id}','cls',false)">None</button></div>
+  <div class="ip-checks">${ROMAN.slice(1).map((r,i)=>`<label class="ip-check"><input type="checkbox" class="sched-cls-${id}" value="${i+1}"${s.classes.includes(i+1)?" checked":""} onchange="schedChanged()"> ${r}</label>`).join("")}</div>
+  <div class="small muted">IPs in which this exam is held <button class="btn light" style="padding:3px 9px;margin:0 0 0 6px" onclick="setAll('${id}','ip',true)">All</button><button class="btn light" style="padding:3px 9px;margin:0 0 0 4px" onclick="setAll('${id}','ip',false)">None</button></div>
+  <div class="ip-checks">${PERIODS.map((p,i)=>`<label class="ip-check"><input type="checkbox" class="sched-ip-${id}" value="${i}"${s.ips.includes(i)?" checked":""} onchange="schedChanged()"> ${p}</label>`).join("")}</div></div>`;
+ }).join(""):'<div class="small muted">No exams yet. Click <b>+ Add Exam</b>.</div>';
+ refreshExamTypeSelect();
+}
+function schedChanged(){
+ Object.keys(examSched).forEach(id=>{
+  const g=c=>[...document.querySelectorAll(c+id)].filter(x=>x.checked).map(x=>Number(x.value));
+  examSched[id].classes=g(".sched-cls-");examSched[id].ips=g(".sched-ip-");
+ });
+}
+function setAll(id,what,on){document.querySelectorAll(".sched-"+what+"-"+id).forEach(c=>c.checked=on);schedChanged()}
+function refreshExamTypeSelect(){
+ const sel=document.getElementById("examType"),cur=sel.value,ids=Object.keys(examSched);
+ sel.innerHTML=ids.length?ids.map(id=>`<option value="${id}">${escapeHTML(examSched[id].name)}</option>`).join(""):'<option value="">-- Add an exam first --</option>';
+ if(ids.includes(cur))sel.value=cur;
+}
+function renameExam(id,el){
+ if(!examSched[id])return;
+ examSched[id].name=normalize(el.value)||"Exam";el.value=examSched[id].name;
+ refreshExamTypeSelect();renderBusyLists();
+}
+function addExam(){
+ let i=1;while(examSched["x"+i])i++;
+ examSched["x"+i]={name:"Exam "+(Object.keys(examSched).length+1),ips:[],classes:[]};
+ buildExamSchedUI();
+ const all=document.querySelectorAll(".exam-name"),inp=all[all.length-1];
+ if(inp){inp.focus();inp.select()}
+}
+function pruneDuties(){
+ Object.keys(busy.exam).forEach(k=>{
+  const e=busy.exam[k];if(!e.exams)return;
+  Object.keys(e.exams).forEach(p=>{if(!examSched[e.exams[p]])delete e.exams[p]});
+  e.periods=Object.keys(e.exams).map(Number).sort((a,b)=>a-b);
+  if(!e.periods.length)delete busy.exam[k];
+ });
+}
+function delExam(id){
+ if(!examSched[id])return;
+ const n=Object.values(busy.exam).filter(e=>e.periods.some(p=>examOf(e,p)===id)).length;
+ if(!confirm('Delete "'+examName(id)+'"?'+(n?"\n\n"+n+" teacher(s) on duty for it will be removed from this exam.":"")))return;
+ delete examSched[id];pruneDuties();
+ buildExamSchedUI();renderBusyLists();
+}
+function resetSched(){
+ if(!confirm("Reset to the two default exams (FA 2 and Pre-Board)? Your own exams and their duties will be removed."))return;
+ examSched=defSched();pruneDuties();buildExamSchedUI();renderBusyLists();
 }
 function populateBusyTeachers(){
  const day=document.getElementById("daySelect").value;
@@ -755,7 +844,11 @@ function populateBusyTeachers(){
 }
 function busyTeacherChanged(ty){
  const t=document.getElementById(ty+"Teacher").value,e=busy[ty][key(t)];
- document.querySelectorAll(".busy-ip-"+ty).forEach(c=>c.checked=!!(e&&e.periods.includes(Number(c.value))));
+ const ex=ty==="exam"?document.getElementById("examType").value:null;
+ const mine=e?e.periods.filter(p=>ty!=="exam"||examOf(e,p)===ex):[];
+ /* new teacher for this exam: pre-tick the IPs the exam is scheduled in */
+ const pre=(ty==="exam"&&!mine.length&&examSched[ex])?examSched[ex].ips:mine;
+ document.querySelectorAll(".busy-ip-"+ty).forEach(c=>c.checked=pre.includes(Number(c.value)));
 }
 function selectAllBusyIPs(ty,on){document.querySelectorAll(".busy-ip-"+ty).forEach(c=>c.checked=on)}
 function addBusy(ty){
@@ -763,8 +856,17 @@ function addBusy(ty){
  const ps=[...document.querySelectorAll(".busy-ip-"+ty)].filter(c=>c.checked).map(c=>Number(c.value)).sort((a,b)=>a-b);
  if(!t){alert("Please select a teacher.");return}
  if(!ps.length){alert("Please tick at least one IP.");return}
- if(generated&&generated.absence&&generated.absence[key(t)]&&false)return;
- busy[ty][key(t)]={name:t,periods:ps};
+ const k=key(t);
+ if(ty==="exam"){
+  const ex=document.getElementById("examType").value;
+  if(!ex||!examSched[ex]){alert("Please add an exam first (Step 1) and select it.");return}
+  const e=busy.exam[k]||{name:t,periods:[],exams:{}};
+  if(!e.exams){e.exams={};e.periods.forEach(p=>e.exams[p]="fa2")}
+  Object.keys(e.exams).forEach(p=>{if(e.exams[p]===ex)delete e.exams[p]});
+  ps.forEach(p=>e.exams[p]=ex);
+  e.name=t;e.periods=Object.keys(e.exams).map(Number).sort((a,b)=>a-b);
+  busy.exam[k]=e;
+ }else busy[ty][k]={name:t,periods:ps};
  renderBusyLists();
  document.querySelectorAll(".busy-ip-"+ty).forEach(c=>c.checked=false);
  document.getElementById(ty+"Teacher").value="";
@@ -778,18 +880,24 @@ function renderBusyLists(){
  Object.keys(BUSY_TYPES).forEach(ty=>{
   const ks=Object.keys(busy[ty]);
   document.getElementById(ty+"List").innerHTML=ks.length
-   ?ks.map((k,i)=>{const e=busy[ty][k];return `<div class="busy-entry"><div><b>${escapeHTML(e.name)}</b><br><span class="small muted">${e.periods.map(p=>escapeHTML(PERIODS[p])).join(", ")}</span></div><button class="btn danger" onclick="removeBusy('${ty}',${i})">Remove</button></div>`}).join("")
+   ?ks.map((k,i)=>{const e=busy[ty][k];return `<div class="busy-entry"><div><b>${escapeHTML(e.name)}</b><br><span class="small muted">${escapeHTML(busyFmt(ty,e))}</span></div><button class="btn danger" onclick="removeBusy('${ty}',${i})">Remove</button></div>`}).join("")
    :'<div class="small muted" style="margin-top:8px">No teachers added.</div>';
  });
 }
-function busyNotesHTML(day,absent){
- const lines=[];
+function busyNoteData(day,absent){
+ const L=[];
+ examLines(day).forEach(x=>L.push({b:examName(x.id)+" (Classes "+examClassText(x.id)+"):",t:"held in "+x.ips.map(ipLabel).join(", ")+" — teachers of these classes are free in those IPs."}));
+ let hb=false;
  Object.keys(BUSY_TYPES).forEach(ty=>{
   const items=Object.keys(busy[ty]).filter(k=>!absent.has(k)).map(k=>busy[ty][k]).filter(e=>timetable[day]&&timetable[day][e.name]);
-  if(items.length)lines.push(`<b>${BUSY_TYPES[ty].label}:</b> `+items.map(e=>`${escapeHTML(e.name)} (${e.periods.map(ipLabel).join(", ")})`).join("; "));
+  if(items.length){hb=true;L.push({b:BUSY_TYPES[ty].label+":",t:items.map(e=>`${e.name} (${busyFmt(ty,e)})`).join("; ")})}
  });
- if(examPeriodSet(day).size)lines.push("<i>* Teachers not on Examination Duty whose class is X / XII in an exam IP are free and eligible for substitution in that IP.</i>");
- return lines.length?`<div class="busy-note">${lines.join("<br>")}<br><i>In these IPs they are not given substitution duty; their own classes are covered in the chart above (X &amp; XII need no substitute).</i></div>`:"";
+ if(hb)L.push({b:"",t:"In these IPs they are not given substitution duty; their own classes are covered in the chart above (classes in a running exam need no substitute)."});
+ return L;
+}
+function busyNotesHTML(day,absent){
+ const L=busyNoteData(day,absent);
+ return L.length?`<div class="busy-note">${L.map(x=>x.b?`<b>${escapeHTML(x.b)}</b> ${escapeHTML(x.t)}`:`<i>${escapeHTML(x.t)}</i>`).join("<br>")}</div>`:"";
 }
 
 /* ---------- live free-IP calculation ---------- */
@@ -927,7 +1035,7 @@ function generateArrangement(prev){
    if(isFree(original)){results[a.name][p]={original,substitute:"NO DUTY REQUIRED",status:"no-duty"};noDuty++}
    else if(isNA(original)){results[a.name][p]={original,substitute:"NOT AVAILABLE",status:"na"};noDuty++}
    else if(["lunch","lunch break"].includes(key(original)))results[a.name][p]={original,substitute:"LUNCH",status:"lunch"};
-   else if(a.busy&&isExemptClass(original)){results[a.name][p]={original,substitute:"NO SUB NEEDED",status:"exempt"};noDuty++}
+   else if(a.busy&&classInExam(day,original,pi)){results[a.name][p]={original,substitute:"NO SUB NEEDED",status:"exempt"};noDuty++}
    else{results[a.name][p]={original,substitute:"UNASSIGNED",status:"unassigned"};required++}
   });
  });
@@ -1071,7 +1179,7 @@ function buildSummaryTable(day,absent){
    const cls=(duties.length?"has-duty ":"")+(free.length===0?"nofree":left.length===0?"zero-left":"");
    const leftHtml=left.length?left.map(p=>`<span class="fp">${escapeHTML(p.replace(" IP",""))}${isFree(row[p])?"":"*"}</span>`).join(""):`<span class="none-txt">None</span>`;
    const dutyHtml=duties.map(d=>`<span class="duty-txt">${escapeHTML(d.period.replace(" IP",""))} for ${escapeHTML(d.absent)}</span>`).join("");
-   const busyHtml=Object.keys(BUSY_TYPES).filter(ty=>busy[ty][key(t)]).map(ty=>`<span class="busy-txt">${BUSY_TYPES[ty].short}: ${busy[ty][key(t)].periods.map(ipLabel).join(", ")}</span>`).join("");
+   const busyHtml=Object.keys(BUSY_TYPES).filter(ty=>busy[ty][key(t)]).map(ty=>`<span class="busy-txt">${BUSY_TYPES[ty].short}: ${escapeHTML(busyFmt(ty,busy[ty][key(t)]))}</span>`).join("");
    const cellHtml=(dutyHtml||busyHtml)?dutyHtml+busyHtml:`<span class="none-txt">—</span>`;
    h+=`<tr class="${cls}"><td class="c-no">${start+i+1}</td><td class="c-name">${escapeHTML(t)}</td><td class="c-left${left.length===0?" zero":""}">${left.length}/${free.length}</td><td>${leftHtml}</td><td>${cellHtml}</td></tr>`;
   });
@@ -1313,6 +1421,101 @@ async function downloadPDFPortrait(){
  }finally{f.remove()}
 }
 
+/* ---------- Formatted Excel download (same layout as the PDF: chart sheet + summary sheet) ---------- */
+function exportCellInfo(a,p){
+ const r=generated.results[a.name][p]||{},cls=normalize(r.original)||"FREE";
+ let sub="",kind="off";
+ if(r.status==="assigned"){sub=r.substitute;kind="got"}
+ else if(r.status==="unassigned"){sub="UNASSIGNED";kind="un"}
+ else if(r.status==="no-duty"){sub="FREE";kind="free"}
+ else if(r.status==="na"){sub="NA";kind="free"}
+ else if(r.status==="lunch"){sub="LUNCH"}
+ else if(r.status==="exempt"){sub="NO SUB NEEDED";kind="free"}
+ else sub=a.busy?"PRESENT":"Not absent";
+ return{cls,sub,kind};
+}
+async function downloadExcelFormatted(){
+ if(!generated){alert("Run the generator first.");return}
+ if(typeof ExcelJS==="undefined"){alert("Excel styling engine could not load. Check your internet connection and reload.");return}
+ try{
+  rebuildDutyCount();
+  const cols=chartCols(),day=generated.day,last=cols.length+1,wb=new ExcelJS.Workbook();
+  const A=h=>"FF"+h.replace("#","").toUpperCase(),F=h=>({type:"pattern",pattern:"solid",fgColor:{argb:A(h)}});
+  const thin={style:"thin",color:{argb:"FF8A97A8"}},med={style:"medium",color:{argb:"FF000000"}},dash={style:"dashed",color:{argb:"FF000000"}};
+  const ctr={horizontal:"center",vertical:"middle",wrapText:true};
+  const ps=(fh)=>({paperSize:9,orientation:"portrait",fitToPage:true,fitToWidth:1,fitToHeight:fh,horizontalCentered:true,margins:{left:.2,right:.2,top:.2,bottom:.2,header:.1,footer:.1}});
+  const ws=wb.addWorksheet("Substitution Duty",{pageSetup:ps(1),views:[{state:"frozen",xSplit:1,ySplit:3}]});
+  ws.getColumn(1).width=17;for(let c=2;c<=last;c++)ws.getColumn(c).width=26;
+  ws.mergeCells(1,1,1,last);const t1=ws.getCell(1,1);t1.value="SUBSTITUTION DUTY";t1.font={size:22,bold:true,color:{argb:A("#17375e")}};t1.alignment=ctr;ws.getRow(1).height=32;
+  ws.mergeCells(2,1,2,last);const t2=ws.getCell(2,1);t2.value=day+(generated.date?", "+formatDate(generated.date):"");t2.font={size:16,bold:true,color:{argb:A("#17375e")}};t2.alignment=ctr;ws.getRow(2).height=24;
+  const h1=ws.getCell(3,1);h1.value="IP";h1.fill=F("#FCE2D4");h1.font={bold:true,size:13,color:{argb:A("#3b1f10")}};h1.alignment=ctr;h1.border={top:med,left:thin,bottom:thin,right:thin};
+  let hh=36;
+  cols.forEach((a,i)=>{
+   const sub=a.busy?a.label:a.type,c=ws.getCell(3,i+2);
+   c.value={richText:[{text:a.name,font:{bold:true,size:12,color:{argb:"FFFFFFFF"}}},{text:"\n"+sub,font:{size:9,color:{argb:"FFFFFFFF"}}}]};
+   c.fill=F(a.busy?"#E8890C":"#FA4C4C");c.alignment=ctr;c.border={top:med,left:thin,bottom:thin,right:thin};
+   hh=Math.max(hh,(Math.ceil(sub.length/32)+1)*15+8);
+  });
+  ws.getRow(3).height=hh;
+  const K={got:["#FFFFFF","#111111","#FFF2CC","#111111"],un:["#FFFFFF","#111111","#FEE2E2","#991B1B"],free:["#CCFF99","#1F3D0A","#CCFF99","#1F3D0A"],off:["#F3F4F6","#6B7280","#F3F4F6","#6B7280"]};
+  let r=4;
+  [["Zero IP","1st IP"],...PERIODS.map(p=>[p,p])].forEach(([label,p])=>{
+   ws.mergeCells(r,1,r+1,1);
+   const ic=ws.getCell(r,1);
+   ic.value=label+(label===p&&IP_NOTES[p]?"\n"+IP_NOTES[p]:"")+(IP_TIMINGS[label]?"\n"+IP_TIMINGS[label]:"");
+   ic.fill=F("#FCE2D4");ic.font={bold:true,size:11,color:{argb:A("#3b1f10")}};ic.alignment=ctr;
+   ic.border={top:med,left:thin,right:thin};ws.getCell(r+1,1).border={left:thin,right:thin,bottom:thin};
+   let ml=1;
+   cols.forEach((a,i)=>{
+    const{cls,sub,kind}=exportCellInfo(a,p),k=K[kind],cc=ws.getCell(r,i+2),sc=ws.getCell(r+1,i+2);
+    ml=Math.max(ml,cls.split("\n").length);
+    cc.value=cls;cc.fill=F(k[0]);cc.font={size:10,color:{argb:A(k[1])}};cc.alignment=ctr;cc.border={top:med,left:thin,right:thin,bottom:dash};
+    sc.value=sub;sc.fill=F(k[2]);sc.font={size:11,bold:true,color:{argb:A(k[3])}};sc.alignment=ctr;sc.border={top:dash,left:thin,right:thin,bottom:thin};
+   });
+   ws.getRow(r).height=Math.max(32,ml*14+6);ws.getRow(r+1).height=26;
+   r+=2;
+  });
+
+  /* Sheet 2: summary */
+  const absent=new Set(Object.keys(generated.absence));
+  const w2=wb.addWorksheet("Teacher Summary",{pageSetup:ps(0)});
+  [6,26,12,38,60].forEach((w,i)=>w2.getColumn(i+1).width=w);
+  const mrow=(row,txt,font,fill,ht)=>{w2.mergeCells(row,1,row,5);const c=w2.getCell(row,1);c.value=txt;c.font=font;c.alignment={vertical:"middle",wrapText:true};if(fill)c.fill=F(fill);if(ht)w2.getRow(row).height=ht;return c};
+  mrow(1,"Teacher's Name — Free IPs & Duties",{size:14,bold:true,color:{argb:A("#17375e")}},null,24);
+  const z=zeroFreeTeachers();
+  mrow(2,z.length?`[!] ${z.length} teacher(s) have no free IP left: ${z.join(", ")}.`:"[ok] Every teacher still has at least one free IP.",{bold:true,size:11,color:{argb:A("#1e40af")}},"#EFF6FF",22);
+  ["#","Teacher's Name","Free Left","Free Periods Left","Duties / Exam / Extra"].forEach((t,i)=>{const c=w2.getCell(3,i+1);c.value=t;c.fill=F("#17375e");c.font={bold:true,color:{argb:"FFFFFFFF"}};c.alignment={horizontal:i===1||i>=3?"left":"center",vertical:"middle"}});
+  w2.getRow(3).height=22;
+  let sr=4;
+  Object.keys(timetable[day]||{}).filter(t=>!absent.has(key(t))).sort((a,b)=>a.localeCompare(b)).forEach((t,i)=>{
+   const row=timetable[day][t]||{},free=PERIODS.filter(p=>effFree(day,t,p)),duties=dutiesOf(t),ds=new Set(duties.map(d=>d.period));
+   const left=free.filter(p=>!ds.has(p));
+   const bg=free.length===0?"#F1F5F9":left.length===0?"#FEE2E2":duties.length?"#FFF8F8":"#FFFFFF";
+   const parts=[];
+   duties.forEach(d=>parts.push({t:d.period.replace(" IP","")+" for "+d.absent,c:"#DC2626"}));
+   Object.keys(BUSY_TYPES).filter(ty=>busy[ty][key(t)]).forEach(ty=>parts.push({t:BUSY_TYPES[ty].short+": "+busyFmt(ty,busy[ty][key(t)]),c:"#1D4ED8"}));
+   const rt=[];parts.forEach((x,j)=>{if(j)rt.push({text:" | ",font:{color:{argb:"FF64748B"}}});rt.push({text:x.t,font:{bold:true,color:{argb:A(x.c)}}})});
+   const vals=[i+1,t,`${left.length}/${free.length}`,left.length?left.map(p=>p.replace(" IP","")+(isFree(row[p])?"":"*")).join(", "):"None",rt.length?{richText:rt}:"—"];
+   vals.forEach((v,j)=>{
+    const c=w2.getCell(sr,j+1);c.value=v;c.fill=F(bg);c.border={top:thin,bottom:thin,left:thin,right:thin};
+    c.alignment={vertical:"middle",wrapText:true,horizontal:j===0||j===2?"center":"left"};
+    c.font=j===1?{bold:true}:j===2?{bold:true,color:{argb:A(left.length?"#15803d":"#dc2626")}}:j===3?{bold:true,color:{argb:A(left.length?"#14532d":"#94a3b8")}}:{};
+   });
+   sr++;
+  });
+  sr++;
+  busyNoteData(day,absent).forEach(x=>{const tx=(x.b?x.b+" ":"")+x.t;mrow(sr,tx,{size:10,italic:!x.b,color:{argb:A("#1e3a8a")}},"#EFF6FF",Math.ceil(tx.length/120)*14+6);sr++});
+  mrow(sr,"* = teacher's class is in a running examination in that IP, so the teacher is free.",{size:9,italic:true,color:{argb:A("#64748b")}});sr+=2;
+  mrow(sr,"Dear Teachers,\nPlease note that due to the absence of several teachers today, some teachers may have zero free periods in their timetable.\nYou are requested to kindly cooperate with the school administration and support the arrangement of substitute periods wherever required. Your flexibility and cooperation will help ensure that academic work continues smoothly.",{size:10},null,70);
+  const buf=await wb.xlsx.writeBuffer(),name=dutyFileBase()+".xlsx";
+  saveBlob(new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),name);
+  setMessage("generationMessage",`<b>Excel downloaded:</b> ${escapeHTML(name)} (2 sheets: chart + teacher summary, A4 portrait)`,"success");
+ }catch(err){
+  console.error(err);
+  setMessage("generationMessage","<b>Excel could not be created:</b> "+escapeHTML(err.message||String(err)),"error");
+ }
+}
+
 /* ---------- Lock / Unlock ---------- */
 function lockChart(){
  if(!generated){alert("Run the generator first.");return}
@@ -1355,7 +1558,7 @@ function savePlan(){
  const lt=document.getElementById("lockOnSaveToggle");
  if(lt&&lt.checked)generated.locked=true;
  const h=readHistory();
- h.unshift({savedAt:new Date().toLocaleString("en-IN"),day:generated.day,date:generated.date,absence:generated.absence,results:generated.results,dutyCount:generated.dutyCount,required:generated.required,assigned:generated.assigned,unassigned:generated.unassigned,noDuty:generated.noDuty,locked:!!generated.locked,busy:JSON.parse(JSON.stringify(busy)),busyCols:generated.busyCols||{}});
+ h.unshift({savedAt:new Date().toLocaleString("en-IN"),day:generated.day,date:generated.date,absence:generated.absence,results:generated.results,dutyCount:generated.dutyCount,required:generated.required,assigned:generated.assigned,unassigned:generated.unassigned,noDuty:generated.noDuty,locked:!!generated.locked,busy:JSON.parse(JSON.stringify(busy)),busyCols:generated.busyCols||{},examSched:JSON.parse(JSON.stringify(examSched))});
  try{localStorage.setItem(STORAGE_KEY,JSON.stringify(h.slice(0,5)))}catch(e){alert("Could not save in this browser.");return}
  renderHistory();
  renderDutyListChart();refreshPrintChart();
@@ -1368,6 +1571,8 @@ function applyPlan(x){
  document.getElementById("daySelect").value=x.day;
  document.getElementById("dateInput").value=x.date||"";
  busy=(x.busy&&x.busy.exam&&x.busy.extra)?JSON.parse(JSON.stringify(x.busy)):{exam:{},extra:{}};
+ examSched=x.examSched?normSched(x.examSched):defSched();buildExamSchedUI();
+ Object.values(busy.exam).forEach(e=>{if(!e.exams){e.exams={};e.periods.forEach(p=>e.exams[p]="fa2")}});
  refreshAbsentLists();
  document.querySelectorAll(".full-teacher,.first-teacher,.second-teacher").forEach(cb=>cb.checked=false);
  Object.values(x.absence||{}).forEach(a=>{
@@ -1386,7 +1591,7 @@ function renderHistory(){
  const box=document.getElementById("history"),h=readHistory();
  if(!h.length){box.innerHTML='<div class="muted">cache empty</div>';return}
  box.innerHTML=h.map((x,i)=>{
-  const bz=x.busy?Object.keys(BUSY_TYPES).map(ty=>{const l=Object.values(x.busy[ty]||{});return l.length?`<br>${BUSY_TYPES[ty].label}: ${l.map(e=>escapeHTML(e.name)+" ("+e.periods.map(ipLabel).join(", ")+")").join("; ")}`:""}).join(""):"";
+  const bz=x.busy?Object.keys(BUSY_TYPES).map(ty=>{const l=Object.values(x.busy[ty]||{});return l.length?`<br>${BUSY_TYPES[ty].label}: ${l.map(e=>escapeHTML(e.name)+" ("+escapeHTML(busyFmt(ty,e))+")").join("; ")}`:""}).join(""):"";
   return `<div class="check-item"><div><b>${i+1}. ${x.locked?"[locked] ":""}${escapeHTML(x.day)} — ${escapeHTML(x.date||"")}</b><br><span class="small">Absent: ${Object.values(x.absence||{}).map(a=>escapeHTML(a.name)+" ("+escapeHTML(a.type)+")").join(", ")}${bz}<br>Required: ${x.required} | Assigned: ${x.assigned} | Unassigned: ${x.unassigned} | No Duty: ${x.noDuty}<br>Saved: ${escapeHTML(x.savedAt)}</span></div><div class="history-actions"><button class="btn primary" onclick="loadPlan(${i})">Load / Correct</button><button class="btn danger" onclick="deletePlan(${i})">Delete</button></div></div>`;
  }).join("");
 }
@@ -1404,7 +1609,7 @@ function renderTransferInfo(){
 }
 function snapshotNow(){
  rebuildDutyCount();
- return{savedAt:new Date().toLocaleString("en-IN"),day:generated.day,date:generated.date,absence:generated.absence,results:generated.results,dutyCount:generated.dutyCount,required:generated.required,assigned:generated.assigned,unassigned:generated.unassigned,noDuty:generated.noDuty,locked:!!generated.locked,busy:JSON.parse(JSON.stringify(busy)),busyCols:generated.busyCols||{}};
+ return{savedAt:new Date().toLocaleString("en-IN"),day:generated.day,date:generated.date,absence:generated.absence,results:generated.results,dutyCount:generated.dutyCount,required:generated.required,assigned:generated.assigned,unassigned:generated.unassigned,noDuty:generated.noDuty,locked:!!generated.locked,busy:JSON.parse(JSON.stringify(busy)),busyCols:generated.busyCols||{},examSched:JSON.parse(JSON.stringify(examSched))};
 }
 function exportArrangement(all){
  const pack={app:"sched_engine",version:1,exportedAt:new Date().toISOString(),timetableRows:(document.getElementById("includeTimetable").checked&&importedRows.length)?importedRows:null};
@@ -1485,6 +1690,7 @@ try{applyTheme(localStorage.getItem(THEME_KEY)==="dark")}catch(e){}
  const t=new Date();
  document.getElementById("dateInput").value=`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,"0")}-${String(t.getDate()).padStart(2,"0")}`;
  buildBusyForms();
+ buildExamSchedUI();
  renderBusyLists();
  renderHistory();
  updateLockUI();
