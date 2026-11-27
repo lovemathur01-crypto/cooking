@@ -1,158 +1,302 @@
 
-<!-- DASHBOARD -->
-<div class="dashboard">
-
-  <!-- ADD BUTTONS HERE -->
-  <div class="tabs">
-    <button class="tab active" onclick="openTab('exam', this)">📝 Examination</button>
-    <button class="tab" onclick="openTab('arr', this)">🗂️ Arrangement</button>
-    <button class="tab" onclick="openTab('sdms', this)">🎓 SDMS</button>
-    <button class="tab" onclick="openTab('coord', this)">📋 Coordinator</button>
-    <button class="tab" onclick="openTab('tabul', this)">📊 Tabulation</button>
-  </div>
-
-  <!-- DASHBOARD CONTENT -->
-  <div id="exam" class="content active">
-    <h2>📝 Examination Dashboard</h2>
-    <p>Question papers, marking schemes, date sheets and results.</p>
-    <a href="exam_dash.html">Open Dashboard →</a>
-  </div>
-
-  <div id="arr" class="content">
-    <h2>🗂️ Arrangement Dashboard</h2>
-    <p>Daily substitute arrangements and teacher availability.</p>
-    <a href="Arr.html">Open Arrangement →</a>
-  </div>
-
-  <div id="sdms" class="content">
-    <h2>🎓 SDMS</h2>
-    <p>Student data, APAAR ID and UDISE related work.</p>
-    <a href="udise.html">Open SDMS →</a>
-  </div>
-
-  <div id="coord" class="content">
-    <h2>📋 Coordinator Dashboard</h2>
-    <p>Daily monitoring reports and task compliance.</p>
-    <a href="Coordinator.html">Open Coordinator →</a>
-  </div>
-
-  <div id="tabul" class="content">
-    <h2>📊 Tabulation Dashboard</h2>
-    <p>Marks tabulation, result analysis and corrective measures.</p>
-    <a href="tabul.html">Open Tabulation →</a>
-  </div>
-
-  <!-- ADD MORE CONTENT HERE -->
-
-</div>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard</title>
 
 <style>
-.dashboard {
-  max-width: 900px;
-  margin: 25px auto;
-  padding: 15px;
-  font-family: Arial, sans-serif;
+
+/* MAIN */
+* {
+  box-sizing: border-box;
 }
 
+body {
+  margin: 0;
+  padding: 0;
+  font-family: "Inter", "Segoe UI", Arial, sans-serif;
+  background: #f4f7fb;
+  color: #1e293b;
+}
+
+.dashboard {
+  width: 100%;
+  max-width: 1000px;
+  margin: 35px auto;
+  padding: 20px;
+}
+
+/* HEADER */
+.dashboard-header {
+  text-align: center;
+  margin-bottom: 25px;
+}
+
+.dashboard-header h1 {
+  font-size: 28px;
+  font-weight: 750;
+  color: #172554;
+  margin: 0 0 8px;
+}
+
+.dashboard-header p {
+  font-size: 14px;
+  color: #64748b;
+  margin: 0;
+}
+
+/* TAB BUTTONS */
 .tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 7px;
   justify-content: center;
-  background: #1e3a8a;
-  padding: 8px;
-  border-radius: 12px;
+  gap: 10px;
+  padding: 12px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04);
 }
 
 .tab {
-  border: none;
-  padding: 12px 18px;
-  border-radius: 8px;
-  background: transparent;
-  color: white;
-  font-weight: bold;
+  border: 1px solid #e2e8f0;
+  padding: 12px 19px;
+  border-radius: 9px;
+  background: #f8fafc;
+  color: #334155;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 650;
   cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.tab:hover {
+  background: #eff6ff;
+  border-color: #93c5fd;
+  color: #1d4ed8;
 }
 
 .tab.active {
-  background: white;
-  color: #1e3a8a;
+  background: #1e40af;
+  color: #ffffff;
+  border-color: #1e40af;
 }
 
+/* CONTENT */
 .content {
   display: none;
   margin-top: 20px;
-  padding: 30px;
-  background: white;
-  border: 1px solid #ddd;
+  padding: 35px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
   border-radius: 15px;
-  box-shadow: 0 4px 15px #00000010;
+  box-shadow: 0 5px 20px rgba(15, 23, 42, 0.05);
+  animation: fadeIn 0.25s ease;
 }
 
 .content.active {
   display: block;
 }
 
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .content h2 {
-  color: #1e3a8a;
-  margin-top: 0;
+  margin: 0 0 12px;
+  font-size: 25px;
+  font-weight: 750;
+  color: #172554;
 }
 
 .content p {
+  margin: 0;
   color: #64748b;
-  line-height: 1.6;
+  font-size: 15px;
+  line-height: 1.7;
 }
 
+/* OPEN BUTTON */
 .content a {
   display: inline-block;
-  margin-top: 12px;
-  padding: 12px 22px;
-  background: #1e3a8a;
-  color: white;
+  margin-top: 23px;
+  padding: 13px 24px;
+  background: #1e40af;
+  color: #ffffff;
   text-decoration: none;
-  border-radius: 8px;
-  font-weight: bold;
+  font-size: 14px;
+  font-weight: 700;
+  border-radius: 9px;
+  transition: 0.2s ease;
 }
 
 .content a:hover {
-  background: #2563eb;
+  background: #1d4ed8;
+  transform: translateY(-2px);
 }
 
-@media(max-width:600px) {
+/* MOBILE */
+@media (max-width: 600px) {
+
+  .dashboard {
+    margin: 10px auto;
+    padding: 12px;
+  }
+
+  .dashboard-header h1 {
+    font-size: 23px;
+  }
+
   .tabs {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    padding: 10px;
   }
 
   .tab {
     width: 100%;
-    font-size: 12px;
-    padding: 12px 5px;
+    padding: 13px 5px;
+    font-size: 13px;
   }
 
   .content {
+    padding: 25px 18px;
     text-align: center;
-    padding: 22px 15px;
+  }
+
+  .content h2 {
+    font-size: 21px;
+  }
+
+  .content p {
+    font-size: 14px;
+  }
+
+  .content a {
+    width: 100%;
+    text-align: center;
   }
 }
+
 </style>
+</head>
+
+<body>
+
+<div class="dashboard">
+
+  <!-- HEADER -->
+  <div class="dashboard-header">
+    <h1>Dashboard</h1>
+    <p>Select a section to continue</p>
+  </div>
+
+  <!-- =================================
+       ADD NEW BUTTONS HERE
+  ================================== -->
+
+  <div class="tabs">
+
+    <button class="tab active" onclick="openTab('exam', this)">
+      📝 Examination
+    </button>
+
+    <button class="tab" onclick="openTab('arr', this)">
+      🗂️ Arrangement
+    </button>
+
+    <button class="tab" onclick="openTab('sdms', this)">
+      🎓 SDMS
+    </button>
+
+    <button class="tab" onclick="openTab('coord', this)">
+      📋 Coordinator
+    </button>
+
+    <button class="tab" onclick="openTab('tabul', this)">
+      📊 Tabulation
+    </button>
+
+    <button class="tab" onclick="openTab('personal', this)">
+      👤 Personal
+    </button>
+
+  </div>
+
+  <!-- =================================
+       DASHBOARD CONTENT
+  ================================== -->
+
+  <div id="exam" class="content active">
+    <h2>📝 Examination Dashboard</h2>
+    <p>Question papers, marking schemes, date sheets and examination results.</p>
+    <a href="exam_dash.html">Open Examination →</a>
+  </div>
+
+  <div id="arr" class="content">
+    <h2>🗂️ Arrangement Dashboard</h2>
+    <p>Daily substitute arrangements, period allocation and teacher availability.</p>
+    <a href="Arr.html">Open Arrangement →</a>
+  </div>
+
+  <div id="sdms" class="content">
+    <h2>🎓 SDMS Dashboard</h2>
+    <p>Student information, APAAR ID and UDISE-related work.</p>
+    <a href="udise.html">Open SDMS →</a>
+  </div>
+
+  <div id="coord" class="content">
+    <h2>📋 Coordinator Dashboard</h2>
+    <p>Daily coordinator monitoring reports, task compliance and reporting.</p>
+    <a href="Coordinator.html">Open Coordinator →</a>
+  </div>
+
+  <div id="tabul" class="content">
+    <h2>📊 Tabulation Dashboard</h2>
+    <p>Marks tabulation, result analysis, teacher responses and corrective measures.</p>
+    <a href="tabul.html">Open Tabulation →</a>
+  </div>
+
+  <div id="personal" class="content">
+    <h2>👤 Personal Dashboard</h2>
+    <p>MCQ practice, personal learning and assessment resources.</p>
+    <a href="mcq.html">Open Personal →</a>
+  </div>
+
+  <!-- ADD NEW CONTENT HERE -->
+
+</div>
 
 <script>
+
+/* TAB SWITCHING */
 function openTab(id, button) {
 
-  // Hide all content
-  document.querySelectorAll('.content').forEach(function(item) {
-    item.classList.remove('active');
+  document.querySelectorAll('.content').forEach(function(content) {
+    content.classList.remove('active');
   });
 
-  // Remove active from all buttons
-  document.querySelectorAll('.tab').forEach(function(item) {
-    item.classList.remove('active');
+  document.querySelectorAll('.tab').forEach(function(tab) {
+    tab.classList.remove('active');
   });
 
-  // Show selected content
   document.getElementById(id).classList.add('active');
-  button.classList.add('active');
 
+  button.classList.add('active');
 }
+
 </script>
+
+</body>
+</html>
