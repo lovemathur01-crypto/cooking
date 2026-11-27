@@ -1,380 +1,158 @@
 
-<!-- ================= DASHBOARD TABS ================= -->
-<div class="dash-tabs-wrap" id="dashTabs">
+<!-- DASHBOARD -->
+<div class="dashboard">
 
-  <!-- Tab Buttons -->
-  <div class="dash-tab-bar" role="tablist" aria-label="Staff dashboards">
-
-    <button class="dash-tab active" role="tab"
-      id="tab-exam" aria-selected="true"
-      aria-controls="panel-exam" data-target="panel-exam">
-      📝 Examination
-    </button>
-
-    <button class="dash-tab" role="tab"
-      id="tab-arr" aria-selected="false"
-      aria-controls="panel-arr" data-target="panel-arr">
-      🗂️ Arrangement
-    </button>
-
-    <button class="dash-tab" role="tab"
-      id="tab-sdms" aria-selected="false"
-      aria-controls="panel-sdms" data-target="panel-sdms">
-      🎓 SDMS
-    </button>
-
-    <button class="dash-tab" role="tab"
-      id="tab-coord" aria-selected="false"
-      aria-controls="panel-coord" data-target="panel-coord">
-      📋 Coordinator
-    </button>
-
-    <button class="dash-tab" role="tab"
-      id="tab-tabul" aria-selected="false"
-      aria-controls="panel-tabul" data-target="panel-tabul">
-      📊 Tabulation
-    </button>
-
+  <!-- ADD BUTTONS HERE -->
+  <div class="tabs">
+    <button class="tab active" onclick="openTab('exam', this)">📝 Examination</button>
+    <button class="tab" onclick="openTab('arr', this)">🗂️ Arrangement</button>
+    <button class="tab" onclick="openTab('sdms', this)">🎓 SDMS</button>
+    <button class="tab" onclick="openTab('coord', this)">📋 Coordinator</button>
+    <button class="tab" onclick="openTab('tabul', this)">📊 Tabulation</button>
   </div>
 
-  <!-- Examination -->
-  <div class="dash-panel active theme-exam"
-       id="panel-exam" role="tabpanel"
-       aria-labelledby="tab-exam">
-
-    <div class="dash-card">
-      <div class="dash-icon">📝</div>
-      <div class="dash-info">
-        <h2>Examination Dashboard</h2>
-        <p>Question paper checking, marking schemes, date sheets and results.</p>
-      </div>
-      <a href="exam_dash.html" class="dash-btn">
-        Open Dashboard →
-      </a>
-    </div>
-
+  <!-- DASHBOARD CONTENT -->
+  <div id="exam" class="content active">
+    <h2>📝 Examination Dashboard</h2>
+    <p>Question papers, marking schemes, date sheets and results.</p>
+    <a href="exam_dash.html">Open Dashboard →</a>
   </div>
 
-  <!-- Arrangement -->
-  <div class="dash-panel theme-arr"
-       id="panel-arr" role="tabpanel"
-       aria-labelledby="tab-arr">
-
-    <div class="dash-card">
-      <div class="dash-icon">🗂️</div>
-      <div class="dash-info">
-        <h2>Arrangement Dashboard</h2>
-        <p>Daily substitute arrangements, period allocation and teacher availability.</p>
-      </div>
-      <a href="Arr.html" class="dash-btn">
-        Open Arrangement →
-      </a>
-    </div>
-
+  <div id="arr" class="content">
+    <h2>🗂️ Arrangement Dashboard</h2>
+    <p>Daily substitute arrangements and teacher availability.</p>
+    <a href="Arr.html">Open Arrangement →</a>
   </div>
 
-  <!-- SDMS -->
-  <div class="dash-panel theme-sdms"
-       id="panel-sdms" role="tabpanel"
-       aria-labelledby="tab-sdms">
-
-    <div class="dash-card">
-      <div class="dash-icon">🎓</div>
-      <div class="dash-info">
-        <h2>SDMS</h2>
-        <p>Student data, APAAR ID and UDISE related work.</p>
-      </div>
-      <a href="udise.html" class="dash-btn">
-        Open SDMS →
-      </a>
-    </div>
-
+  <div id="sdms" class="content">
+    <h2>🎓 SDMS</h2>
+    <p>Student data, APAAR ID and UDISE related work.</p>
+    <a href="udise.html">Open SDMS →</a>
   </div>
 
-  <!-- Coordinator -->
-  <div class="dash-panel theme-coord"
-       id="panel-coord" role="tabpanel"
-       aria-labelledby="tab-coord">
-
-    <div class="dash-card">
-      <div class="dash-icon">📋</div>
-      <div class="dash-info">
-        <h2>Coordinator Dashboard</h2>
-        <p>Daily coordinator monitoring report, task compliance and A4 print summary.</p>
-      </div>
-      <a href="Coordinator.html" class="dash-btn">
-        Open Coordinator →
-      </a>
-    </div>
-
+  <div id="coord" class="content">
+    <h2>📋 Coordinator Dashboard</h2>
+    <p>Daily monitoring reports and task compliance.</p>
+    <a href="Coordinator.html">Open Coordinator →</a>
   </div>
 
-  <!-- Tabulation -->
-  <div class="dash-panel theme-tabul"
-       id="panel-tabul" role="tabpanel"
-       aria-labelledby="tab-tabul">
-
-    <div class="dash-card">
-      <div class="dash-icon">📊</div>
-      <div class="dash-info">
-        <h2>Tabulation Dashboard</h2>
-        <p>Marks tabulation, result analysis, teacher responses, corrective measures and future action plans.</p>
-      </div>
-      <a href="tabul.html" class="dash-btn">
-        Open Tabulation →
-      </a>
-    </div>
-
+  <div id="tabul" class="content">
+    <h2>📊 Tabulation Dashboard</h2>
+    <p>Marks tabulation, result analysis and corrective measures.</p>
+    <a href="tabul.html">Open Tabulation →</a>
   </div>
+
+  <!-- ADD MORE CONTENT HERE -->
 
 </div>
 
 <style>
-/* Main Wrapper */
-.dash-tabs-wrap {
-  width: 100%;
+.dashboard {
   max-width: 900px;
-  margin: 0 auto;
-  padding: 24px 15px 40px;
-  font-family: inherit;
+  margin: 25px auto;
+  padding: 15px;
+  font-family: Arial, sans-serif;
 }
 
-/* Tabs */
-.dash-tab-bar {
+.tabs {
   display: flex;
-  justify-content: center;
   flex-wrap: wrap;
-  gap: 6px;
-  width: fit-content;
-  max-width: 100%;
-  margin: 0 auto 20px;
-  padding: 6px;
-  border-radius: 999px;
+  gap: 7px;
+  justify-content: center;
   background: #1e3a8a;
+  padding: 8px;
+  border-radius: 12px;
 }
 
-.dash-tab {
-  padding: 10px 20px;
-  border: 0;
-  border-radius: 999px;
+.tab {
+  border: none;
+  padding: 12px 18px;
+  border-radius: 8px;
   background: transparent;
-  color: rgba(255,255,255,.8);
-  font: 700 14px inherit;
-  font-family: inherit;
+  color: white;
+  font-weight: bold;
   cursor: pointer;
-  transition: background .2s, color .2s;
 }
 
-.dash-tab:hover {
-  background: rgba(255,255,255,.15);
-  color: #fff;
-}
-
-.dash-tab:focus-visible {
-  outline: 2px solid #fde047;
-  outline-offset: 2px;
-}
-
-.dash-tab.active {
-  background: #fff;
+.tab.active {
+  background: white;
   color: #1e3a8a;
 }
 
-/* Panels */
-.dash-panel {
+.content {
   display: none;
+  margin-top: 20px;
+  padding: 30px;
+  background: white;
+  border: 1px solid #ddd;
+  border-radius: 15px;
+  box-shadow: 0 4px 15px #00000010;
 }
 
-.dash-panel.active {
+.content.active {
   display: block;
-  animation: dashFade .3s ease;
 }
 
-@keyframes dashFade {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+.content h2 {
+  color: #1e3a8a;
+  margin-top: 0;
 }
 
-/* Theme Colours */
-.theme-exam {
-  --c: #4f46e5;
-}
-
-.theme-arr {
-  --c: #0d9488;
-}
-
-.theme-sdms {
-  --c: #d97706;
-}
-
-.theme-coord {
-  --c: #db2777;
-}
-
-.theme-tabul {
-  --c: #2563eb;
-}
-
-/* Dashboard Card */
-.dash-card {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  padding: 24px;
-  border-radius: 20px;
-  background: #fff;
-  border: 2px solid var(--c);
-  box-shadow: 0 8px 24px rgba(0,0,0,.08);
-}
-
-.dash-icon {
-  flex: 0 0 64px;
-  height: 64px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 18px;
-  background: var(--c);
-  font-size: 30px;
-}
-
-.dash-info {
-  flex: 1;
-  min-width: 0;
-}
-
-.dash-info h2 {
-  margin: 0 0 6px;
-  font-size: 24px;
-  color: #172033;
-}
-
-.dash-info p {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.5;
+.content p {
   color: #64748b;
+  line-height: 1.6;
 }
 
-.dash-btn {
-  flex-shrink: 0;
-  padding: 14px 22px;
-  border-radius: 12px;
-  background: var(--c);
-  color: #fff;
-  font-size: 14px;
-  font-weight: 700;
+.content a {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 12px 22px;
+  background: #1e3a8a;
+  color: white;
   text-decoration: none;
-  transition: transform .2s, filter .2s;
+  border-radius: 8px;
+  font-weight: bold;
 }
 
-.dash-btn:hover {
-  transform: translateY(-2px);
-  filter: brightness(1.1);
+.content a:hover {
+  background: #2563eb;
 }
 
-/* Mobile Responsive */
-@media(max-width:650px) {
+@media(max-width:600px) {
+  .tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
 
-  .dash-tab-bar {
+  .tab {
     width: 100%;
-    border-radius: 16px;
+    font-size: 12px;
+    padding: 12px 5px;
   }
 
-  .dash-card {
-    flex-direction: column;
+  .content {
     text-align: center;
-    padding: 24px 18px;
-  }
-
-  .dash-btn {
-    width: 100%;
-    text-align: center;
-  }
-
-  .dash-tab {
-    padding: 9px 14px;
-    font-size: 13px;
+    padding: 22px 15px;
   }
 }
 </style>
 
 <script>
-(function () {
+function openTab(id, button) {
 
-  var wrap = document.getElementById('dashTabs');
-  if (!wrap) return;
-
-  var tabs = wrap.querySelectorAll('.dash-tab');
-  var panels = wrap.querySelectorAll('.dash-panel');
-
-  function activate(tab) {
-
-    tabs.forEach(function (t) {
-      var on = t === tab;
-      t.classList.toggle('active', on);
-      t.setAttribute('aria-selected', on ? 'true' : 'false');
-      t.setAttribute('tabindex', on ? '0' : '-1');
-    });
-
-    panels.forEach(function (p) {
-      p.classList.toggle(
-        'active',
-        p.id === tab.dataset.target
-      );
-    });
-
-  }
-
-  tabs.forEach(function (tab, i) {
-
-    tab.addEventListener('click', function () {
-      activate(tab);
-    });
-
-    tab.addEventListener('keydown', function (e) {
-
-      var next = null;
-
-      if (e.key === 'ArrowRight') {
-        next = tabs[(i + 1) % tabs.length];
-      }
-
-      if (e.key === 'ArrowLeft') {
-        next = tabs[(i + tabs.length - 1) % tabs.length];
-      }
-
-      if (e.key === 'Home') {
-        next = tabs[0];
-      }
-
-      if (e.key === 'End') {
-        next = tabs[tabs.length - 1];
-      }
-
-      if (next) {
-        e.preventDefault();
-        next.focus();
-        activate(next);
-      }
-
-    });
-
+  // Hide all content
+  document.querySelectorAll('.content').forEach(function(item) {
+    item.classList.remove('active');
   });
 
-  // Initial keyboard accessibility
-  tabs.forEach(function (tab, i) {
-    tab.setAttribute('tabindex', i === 0 ? '0' : '-1');
+  // Remove active from all buttons
+  document.querySelectorAll('.tab').forEach(function(item) {
+    item.classList.remove('active');
   });
 
-})();
+  // Show selected content
+  document.getElementById(id).classList.add('active');
+  button.classList.add('active');
+
+}
 </script>
-
-<!-- ================= END DASHBOARD TABS ================= -->
