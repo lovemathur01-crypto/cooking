@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Student Data Extractor</title>
+<style>
+  :root{--bg:#f6f7fb;--card:#fff;--ink:#1c2230;--mute:#667085;--line:#e3e6ee;--brand:#1f4e78;--brand2:#2b6cb0;--ok:#157347;--err:#b42318}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  .wrap{max-width:1100px;margin:0 auto;padding:28px 16px 60px}
+  h1{margin:0 0 4px;font-size:26px}
+  p.sub{margin:0 0 22px;color:var(--mute)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:18px}
+  .drop{border:2px dashed #b8c2d6;border-radius:12px;padding:38px 16px;text-align:center;cursor:pointer;transition:.15s}
+  .drop:hover,.drop.over{border-color:var(--brand2);background:#f0f6ff}
+  .drop b{display:block;font-size:17px;margin-bottom:4px}
+  .drop span{color:var(--mute);font-size:14px}
+  .opts{display:flex;gap:18px;flex-wrap:wrap;align-items:center;margin-top:14px;font-size:14px}
+  .opts label{display:flex;gap:6px;align-items:center;cursor:pointer}
+  .bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:12px}
+  button{font:inherit;border:0;border-radius:9px;padding:10px 16px;cursor:pointer;background:var(--brand);color:#fff;font-weight:600}
+  button.sec{background:#eaf0f8;color:var(--brand)}
+  button:disabled{opacity:.5;cursor:default}
+  .msg{font-size:14px;margin-top:10px;min-height:20px}
+  .msg.ok{color:var(--ok)} .msg.err{color:var(--err)}
+  .tw{overflow:auto;max-height:520px;border:1px solid var(--line);border-radius:10px}
+  table{border-collapse:collapse;width:100%;font-size:13.5px}
+  th{position:sticky;top:0;background:var(--brand);color:#fff;text-align:left;padding:9px 10px;white-space:nowrap}
+  td{padding:8px 10px;border-top:1px solid var(--line);white-space:nowrap}
+  tr:nth-child(even) td{background:#fafbfd}
+  .hide{display:none}
+  .note{font-size:13px;color:var(--mute);margin-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Student Data Extractor</h1>
+  <p class="sub">Upload a report-card PDF (one student per page). Get student details only — no marks — as an Excel file. Everything runs in your browser; the PDF is not uploaded anywhere.</p>
+
+  <div class="card">
+    <div class="drop" id="drop">
+      <b>Drop PDF here or click to choose</b>
+      <span>Report cards, one student per page</span>
+      <input type="file" id="file" accept="application/pdf" class="hide">
+    </div>
+    <div class="opts">
+      <label><input type="checkbox" id="extra"> Also include Attendance, Height, Weight</label>
+    </div>
+    <div class="msg" id="msg"></div>
+  </div>
+
+  <div class="card hide" id="result">
+    <div class="bar">
+      <strong id="count"></strong>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="sec" id="copy">Copy table</button>
+        <button id="dl">Download Excel (.xlsx)</button>
+      </div>
+    </div>
+    <div class="tw"><table id="tbl"></table></div>
+    <div class="note" id="dlnote"></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+const CORE=[["Admission No","Admission No."],["Student Name","Student's Name"],["Class & Section","Class & Sec"],["Date of Birth","D.O.B"],["Father's Name","Father's Name"],["Mother's Name","Mother's Name"],["Contact No","Contact No."],["Address","Address"]];
+const EXTRA=[["Attendance","Attendance"],["Height","Height"],["Weight","Weight"]];
+const ALL_LABELS=CORE.concat(EXTRA).map(f=>f[1]);
+const $=id=>document.getElementById(id);
+let headers=[],rows=[],baseName="students";
+
+function setMsg(t,c){const m=$("msg");m.textContent=t;m.className="msg "+(c||"")}
+
+// Rebuild text lines from pdf.js items by grouping on y position.
+async function pageLines(page){
+  const tc=await page.getTextContent();
+  const items=tc.items.filter(i=>i.str.trim()!=="").map(i=>({s:i.str,x:i.transform[4],y:i.transform[5]}));
+  items.sort((a,b)=>b.y-a.y||a.x-b.x);
+  const lines=[];
+  for(const it of items){
+    const last=lines[lines.length-1];
+    if(last&&Math.abs(last.y-it.y)<3){last.parts.push(it)}else{lines.push({y:it.y,parts:[it]})}
+  }
+  return lines.map(l=>l.parts.sort((a,b)=>a.x-b.x).map(p=>p.s).join(" ").replace(/\s+/g," ").trim());
+}
+
+function parseLines(lines,fields){
+  const start=lines.findIndex(l=>/^Report Card/i.test(l));
+  let end=lines.findIndex(l=>/^Scholastic Areas/i.test(l));
+  if(end<0)end=lines.length;
+  // Join everything, then split on field labels (the PDF has two columns, so one line can hold two fields).
+  const head=lines.slice(start+1,end).join(" ");
+  const esc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+  const ALL=ALL_LABELS.map(esc).join("|");
+  const rec={};
+  for(const [title,label] of fields){
+    const re=new RegExp("(?:^|\\s)"+esc(label)+"\\s*:\\s*(.*?)(?=\\s(?:"+ALL+")\\s*:|$)");
+    const m=head.match(re);
+    rec[title]=m?m[1].trim():"";
+  }
+  return rec;
+}
+
+async function handle(file){
+  if(!file||file.type!=="application/pdf"&&!/\.pdf$/i.test(file.name)){setMsg("Please choose a PDF file.","err");return}
+  setMsg("Reading PDF…");$("result").classList.add("hide");
+  try{
+    const fields=CORE.concat($("extra").checked?EXTRA:[]);
+    const buf=await file.arrayBuffer();
+    const pdf=await pdfjsLib.getDocument({data:buf}).promise;
+    rows=[];
+    for(let p=1;p<=pdf.numPages;p++){
+      const lines=await pageLines(await pdf.getPage(p));
+      if(!lines.some(l=>/^Student's Name/.test(l)))continue;
+      rows.push(parseLines(lines,fields));
+      setMsg("Reading page "+p+" of "+pdf.numPages+"…");
+    }
+    if(!rows.length){setMsg("No student records found in this PDF.","err");return}
+    headers=fields.map(f=>f[0]);
+    baseName=file.name.replace(/\.pdf$/i,"")+"_students";
+    render();
+    setMsg("Done — "+rows.length+" students extracted.","ok");
+  }catch(e){console.error(e);setMsg("Could not read this PDF: "+(e.message||e),"err")}
+}
+
+function render(){
+  $("count").textContent=rows.length+" students";
+  const t=$("tbl");t.textContent="";
+  const hr=t.insertRow();
+  ["S.No",...headers].forEach(h=>{const th=document.createElement("th");th.textContent=h;hr.appendChild(th)});
+  rows.forEach((r,i)=>{
+    const tr=t.insertRow();
+    [i+1,...headers.map(h=>r[h])].forEach(v=>{tr.insertCell().textContent=v});
+  });
+  $("result").classList.remove("hide");
+}
+
+function makeXlsx(){
+  const aoa=[["S.No",...headers],...rows.map((r,i)=>[i+1,...headers.map(h=>h==="Admission No"&&/^\d+$/.test(r[h])?Number(r[h]):r[h])])];
+  const ws=XLSX.utils.aoa_to_sheet(aoa);
+  ws["!cols"]=aoa[0].map((_,c)=>({wch:Math.min(45,Math.max(8,...aoa.map(r=>String(r[c]??"").length))+2)}));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Students");
+  return XLSX.write(wb,{type:"array",bookType:"xlsx"});
+}
+
+let downloads=null;
+(async()=>{try{downloads=await claude.use("downloads")}catch(e){downloads=null}})();
+
+$("dl").onclick=async()=>{
+  const out=makeXlsx();
+  const blob=new Blob([out],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+  const filename=baseName+".xlsx";
+  try{
+    if(downloads){await downloads.save({filename,data:blob});$("dlnote").textContent="Saved "+filename;return}
+    const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();a.remove();
+    $("dlnote").textContent="If the download did not start, use “Copy table” and paste into Excel.";
+  }catch(e){$("dlnote").textContent="Download was cancelled or blocked — use “Copy table” and paste into Excel."}
+};
+$("copy").onclick=async()=>{
+  const tsv=[["S.No",...headers],...rows.map((r,i)=>[i+1,...headers.map(h=>r[h])])].map(r=>r.join("\t")).join("\n");
+  try{await navigator.clipboard.writeText(tsv);$("dlnote").textContent="Copied — paste into Excel or Google Sheets."}
+  catch(e){$("dlnote").textContent="Copy was blocked by the browser."}
+};
+
+const drop=$("drop"),fi=$("file");
+drop.onclick=()=>fi.click();
+fi.onchange=()=>handle(fi.files[0]);
+["dragenter","dragover"].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add("over")}));
+["dragleave","drop"].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.remove("over")}));
+drop.addEventListener("drop",ev=>handle(ev.dataTransfer.files[0]));
+</script>
+</body>
+</html>
