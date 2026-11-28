@@ -103,7 +103,7 @@ body.printing .badge{border:1px solid #222;background:#fff!important;color:#111!
 <div class="card"><h3>How it works</h3><ol>
 <li>A class's normal classroom capacity equals its strength.</li>
 <li>Exam rooms have their own physical capacity; several classes are mixed in one room.</li>
-<li>Each class is split across rooms in continuous roll-number ranges, in proportion to class size.</li>
+<li>Each class is split across rooms in continuous roll-number ranges, and it continues in the next room until finished (Room 1: III-A 1-7, Room 2: III-A 8-14 ...).</li>
 <li>Students of the same class are never seated next to each other, and sections of one class (e.g. V-A and V-B, same question paper) count as the same class — unless one class fills more than half a room.</li>
 <li>No student is skipped or repeated, and no room exceeds capacity.</li></ol></div>
 <div id="savedPlans" class="no-print"></div>
@@ -568,7 +568,7 @@ function buildArrangement(classes,rooms,rules){
   const minC=Math.max(1,+rules.minClasses||1),maxC=Math.max(minC,+rules.maxClasses||minC),
         prefC=Math.min(maxC,Math.max(minC,+rules.preferredClasses||minC)),
         pct=Math.min(100,Math.max(1,+rules.maxClassPercent||100)),blk=Math.max(1,+rules.targetBlock||1);
-  const out=[];
+  const out=[];let beganSeq=0;
   const done=new Set();
   avail.forEach(x=>{
     const L=loads.get(x);if(!L)return;
@@ -581,36 +581,34 @@ function buildArrangement(classes,rooms,rules){
       live.sort((a,b)=>(a.rem===a.c.total)-(b.rem===b.c.total)||a.i-b.i);
       for(const s of live){if(need<=0)break;const q=Math.min(s.rem,need);alloc.push([s,q]);need-=q;}
     }else{
+      /* A class that has started in a room CONTINUES in the next room(s) until all its students are seated,
+         so roll numbers run in sequence room by room (Room 1: 1-7, Room 2: 8-14 ...). */
       let k=Math.min(prefC,Math.max(minC,Math.floor(L/blk)));
       k=Math.max(1,Math.min(k,live.length));
-      /* classes that must be finished here, or later rooms cannot hold all remaining classes */
-      const roomsLeft=avail.filter(y=>loads.get(y)>0&&!done.has(y)).length+1;
-      const m=Math.max(0,live.length-maxC*(roomsLeft-1));
-      const forced=[];let fs=0;
-      live.slice().sort((a,b)=>a.rem-b.rem||a.i-b.i).forEach(s=>{if(forced.length<m&&forced.length<maxC&&fs+s.rem<=L){forced.push(s);fs+=s.rem;}});
-      const rest=live.filter(s=>!forced.includes(s)).sort((a,b)=>b.rem-a.rem||a.i-b.i);
-      /* prefer different classes (grades) in one room: sections of one class share a question paper */
-      const pickRest=n=>{const used=new Set(forced.map(z=>String(z.c.className).trim().toLowerCase())),a=[],b=[];
-        rest.forEach(z=>{const key=String(z.c.className).trim().toLowerCase();if(!used.has(key)){used.add(key);a.push(z);}else b.push(z);});
+      const gk=z=>String(z.c.className).trim().toLowerCase();
+      const started=live.filter(z=>z.began).sort((a,b)=>a.began-b.began);
+      /* start new classes from the grade with most students still waiting, so grades finish together
+         (avoids the last rooms being filled by one class only) */
+      const gRem={};live.forEach(z=>{gRem[gk(z)]=(gRem[gk(z)]||0)+z.rem;});
+      const fresh=live.filter(z=>!z.began).sort((a,b)=>gRem[gk(b)]-gRem[gk(a)]||a.i-b.i);
+      /* new classes: prefer a different class (grade) from those already in the room - sections share a question paper */
+      const pickFresh=(chosen,n)=>{const used=new Set(chosen.map(gk)),a=[],b=[];
+        fresh.forEach(z=>{if(!used.has(gk(z))){used.add(gk(z));a.push(z);}else b.push(z);});
         return a.concat(b).slice(0,n);};
       let pc=Math.max(1,Math.floor(L*pct/100)),ch,caps,relaxed=false;
       for(;;){
-        ch=forced.concat(pickRest(Math.max(0,k-forced.length)));
-        caps=ch.map(s=>forced.includes(s)?s.rem:Math.min(s.rem,ch.length>1?pc:L));
+        const keep=started.slice(0,k);
+        ch=keep.concat(pickFresh(keep,Math.max(0,k-keep.length)));
+        caps=ch.map(z=>Math.min(z.rem,ch.length>1?pc:L));
         if(caps.reduce((a,b)=>a+b,0)>=L)break;
-        if(k<Math.min(maxC,live.length)&&ch.length<live.length)k++;
+        if(k<Math.min(maxC,live.length))k++;
         else if(pc<L){pc=L;relaxed=true;}
-        else if(ch.length<live.length){k++;relaxed=true;}
+        else if(k<live.length){k++;relaxed=true;}
         else break;
       }
       if(relaxed)warnings.push("Room "+x.room.name+": class limits had to be relaxed to seat everyone.");
-      const fi=ch.map(s=>forced.includes(s));
-      const rest2=ch.map((s,j)=>j).filter(j=>!fi[j]);
-      const q=ch.map((s,j)=>fi[j]?s.rem:0);
-      const L2=L-q.reduce((a,b)=>a+b,0);
-      const qr=distributeSeats(L2,rest2.map(j=>ch[j].rem),rest2.map(j=>caps[j]));
-      rest2.forEach((j,n)=>{q[j]=qr[n];});
-      ch.forEach((s,j)=>{if(q[j]>0)alloc.push([s,q[j]]);});
+      const q=distributeSeats(L,ch.map(()=>1),caps);
+      ch.forEach((z,jx)=>{if(q[jx]>0){if(!z.began)z.began=++beganSeq;alloc.push([z,q[jx]]);}});
     }
     alloc.sort((a,b)=>a[0].i-b[0].i);
     const allocations=alloc.map(([s,q])=>{
