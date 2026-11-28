@@ -130,7 +130,7 @@ button:hover{background:#222;border-color:#888}
    <h2><span class="step">[2]</span>params</h2>
    <div class="field"><label>variant</label>
     <div class="seg" id="setSeg">
-     <button data-set="A" class="on">A</button><button data-set="B">B</button><button data-set="C">C</button><button data-set="D">D</button>
+     <button data-set="A" class="on">A</button><button data-set="B">B</button><button data-set="C">C</button><button data-set="D">D</button><button data-set="">None</button>
     </div>
    </div>
    <div class="field"><label for="exam">title</label><input type="text" id="exam" placeholder="auto"></div>
@@ -307,7 +307,7 @@ function renderQuestion(q,sec,o){
 function renderPaper(model,v){
   var info=model.info;
   var meta='<table class="meta">'+
-    '<tr><td style="width:38%"><b>Class:</b> '+esc(v.className||'—')+'</td><td style="width:34%"><b>Subject:</b> '+esc(v.subject||'—')+'</td><td style="text-align:right"><b>Set:</b> <span class="set-val">'+esc(v.set||'A')+'</span></td></tr>'+
+    '<tr><td style="width:38%"><b>Class:</b> '+esc(v.className||'—')+'</td><td style="width:34%"><b>Subject:</b> '+esc(v.subject||'—')+'</td><td class="set-cell" style="text-align:right">'+(v.set?'<b>Set:</b> <span class="set-val">'+esc(v.set)+'</span>':'')+'</td></tr>'+
     '<tr><td><b>Time:</b> '+esc(v.time||'—')+'</td><td>'+(v.date?'<b>Date:</b> '+esc(v.date):'')+'</td><td style="text-align:right"><b>Maximum Marks:</b> '+esc(v.marks||'—')+'</td></tr></table>';
   var NB='&nbsp;&nbsp;&nbsp;';
   var student='<p class="student"><b>Name:</b> ________________'+NB+'<b>Roll No.:</b> _______'+NB+'<b>Section:</b> ____'+NB+'<b>Invigilator\'s Sign:</b> _______</p>';
@@ -505,7 +505,7 @@ function buildDocx(paper,fs,setName){
   var FR=ARIAL(9,{color:'444444'});
   function fld(code){return '<w:fldSimple w:instr=" '+code+' "><w:r>'+rPr(FR)+'<w:t>1</w:t></w:r></w:fldSimple>';}
   var footer=XML+'<w:ftr '+NS+'><w:p><w:pPr><w:spacing w:before="0" w:after="0"/><w:jc w:val="center"/></w:pPr>'+
-    run('Set '+setName+'   |   Page ',FR)+fld('PAGE')+run(' of ',FR)+fld('NUMPAGES')+'</w:p></w:ftr>';
+    run((setName?'Set '+setName+'   |   Page ':'Page '),FR)+fld('PAGE')+run(' of ',FR)+fld('NUMPAGES')+'</w:p></w:ftr>';
   var styles=XML+'<w:styles '+NS+'><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman" w:eastAsia="Times New Roman"/><w:sz w:val="'+BODY.sz+'"/><w:szCs w:val="'+BODY.sz+'"/><w:lang w:val="en-IN"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="60" w:line="264" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style></w:styles>';
   var ct=XML+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>';
   var rels=XML+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>';
@@ -570,12 +570,12 @@ if(typeof document!=='undefined'){
 
   /* set A-D */
   function updatePrintFooter(){
-    $('printFoot').textContent='@media print{@page{size:A4;margin:14mm 15mm 18mm;@bottom-center{content:"Set '+curSet+'   |   Page " counter(page) " of " counter(pages);font:9pt Arial,sans-serif;color:#444}}}';
+    $('printFoot').textContent='@media print{@page{size:A4;margin:14mm 15mm 18mm;@bottom-center{content:"'+(curSet?'Set '+curSet+'   |   ':'')+'Page " counter(page) " of " counter(pages);font:9pt Arial,sans-serif;color:#444}}}';
   }
   function setSet(s){
     curSet=s;
     Array.prototype.forEach.call(document.querySelectorAll('#setSeg button'),function(b){b.classList.toggle('on',b.dataset.set===s);});
-    Array.prototype.forEach.call(document.querySelectorAll('#paper .set-val'),function(e){e.textContent=s;});
+    Array.prototype.forEach.call(document.querySelectorAll('#paper .set-cell'),function(e){e.innerHTML=s?'<b>Set:</b> <span class="set-val">'+esc(s)+'</span>':'';});
     updatePrintFooter();
   }
   Array.prototype.forEach.call(document.querySelectorAll('#setSeg button'),function(b){b.addEventListener('click',function(){setSet(b.dataset.set);});});
@@ -619,7 +619,7 @@ if(typeof document!=='undefined'){
   $('wordBtn').addEventListener('click',function(){
     var cls=($('className').value.trim()||'X').replace(/[^A-Za-z0-9]+/g,'_').replace(/^_+|_+$/g,'')||'X';
     var sub=$('subject').value.trim().replace(/[^A-Za-z0-9]+/g,'_').replace(/^_+|_+$/g,'');
-    var name='Class_'+cls+(sub?'_'+sub:'')+'_Question_Paper_Set_'+curSet+'.docx';
+    var name='Class_'+cls+(sub?'_'+sub:'')+'_Question_Paper'+(curSet?'_Set_'+curSet:'')+'.docx';
     var blob=buildDocx($('paper'),getFs(),curSet);
     var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
     document.body.appendChild(a);a.click();a.remove();
