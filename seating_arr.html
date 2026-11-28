@@ -705,6 +705,8 @@ function renderSavedPlans(){
 }
 
 /* ===== PRINT + ARRANGEMENT ===== */
+function getRoomInfo(room){return db.rooms.find(r=>r.id===room.roomId)||db.rooms.find(r=>normRoom(r.name)===normRoom(room.roomName))||{};}
+function getFloorBlockText(room){const r=getRoomInfo(room),f=String(r.floor??"").trim(),b=String(r.block??"").trim();return "Floor: "+(f||"Not specified")+" \u2022 Block: "+(b||"Not specified");}
 function getOriginalClassNames(room){const n=origClasses(room.roomName);return n.length?n.join(", "):"Not Assigned";}
 function printSeatingArrangement(){
   if(!db.arrangement.length)return alert("Please generate the seating arrangement first.");
@@ -731,7 +733,7 @@ function renderArrangement(){
   out.innerHTML=db.arrangement.map(room=>{
     const tot=room.allocations.reduce((a,x)=>a+x.count,0);
     return`<div class="card roomcard"><div class="roomhead"><div><h2>Exam Room ${esc(room.roomName)}</h2>
-    <div class="ctitle">${line}</div><div class="ctitle">Original Class: ${esc(getOriginalClassNames(room))}</div></div>
+    <div class="ctitle">${line}</div><div class="ctitle">${esc(getFloorBlockText(room))}</div><div class="ctitle">Original Class: ${esc(getOriginalClassNames(room))}</div></div>
     <span class="badge ${tot<=room.capacity?"ok":"bad"}">${tot} / ${room.capacity} Seats</span></div>
     <table><thead><tr><th>Class</th><th>Roll From</th><th>Roll To</th><th>Students</th></tr></thead><tbody>
     ${room.allocations.map(a=>`<tr><td><b>${esc(a.className)}-${esc(a.section)}</b></td><td>${a.from}</td><td>${a.to}</td><td>${a.count}</td></tr>`).join("")}</tbody></table>
@@ -766,10 +768,10 @@ function renderValidation(){
 
 /* ===== EXPORT ===== */
 function exportArrangementCSV(){
-  let csv="Exam Room,Class,Section,Roll From,Roll To,Students,Seat,Roll No\n";
+  let csv="Exam Room,Floor,Block,Class,Section,Roll From,Roll To,Students,Seat,Roll No\n";
   db.arrangement.forEach(room=>room.seats.forEach((s,i)=>{
     const a=room.allocations.find(x=>x.classId===s.classId)||{};
-    csv+=[room.roomName,s.className??s.label,s.section??"",a.from,a.to,a.count,i+1,s.roll].map(csvq).join(",")+"\n";
+    csv+=[room.roomName,getRoomInfo(room).floor||"",getRoomInfo(room).block||"",s.className??s.label,s.section??"",a.from,a.to,a.count,i+1,s.roll].map(csvq).join(",")+"\n";
   }));
   downloadFile("seating_arrangement.csv",csv);
 }
