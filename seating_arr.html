@@ -103,7 +103,7 @@ body.printing .badge{border:1px solid #222;background:#fff!important;color:#111!
 <div class="card"><h3>How it works</h3><ol>
 <li>A class's normal classroom capacity equals its strength.</li>
 <li>Exam rooms have their own physical capacity; several classes are mixed in one room.</li>
-<li>Each class is split across rooms in continuous roll-number ranges, and it continues in the next room until finished (Room 1: III-A 1-7, Room 2: III-A 8-14 ...).</li>
+<li>Each class is split across rooms in continuous roll-number ranges, and it continues in the next room until finished (Room 1: III-A 1-7, Room 2: III-A 8-14 ...). When III-A ends, III-B starts in that room or the next one.</li>
 <li>Students of the same class are never seated next to each other, and sections of one class (e.g. V-A and V-B, same question paper) count as the same class — unless one class fills more than half a room.</li>
 <li>No student is skipped or repeated, and no room exceeds capacity.</li></ol></div>
 <div id="savedPlans" class="no-print"></div>
@@ -568,11 +568,12 @@ function buildArrangement(classes,rooms,rules){
   const minC=Math.max(1,+rules.minClasses||1),maxC=Math.max(minC,+rules.maxClasses||minC),
         prefC=Math.min(maxC,Math.max(minC,+rules.preferredClasses||minC)),
         pct=Math.min(100,Math.max(1,+rules.maxClassPercent||100)),blk=Math.max(1,+rules.targetBlock||1);
-  const out=[];let beganSeq=0;
+  const out=[];let beganSeq=0,lastEnded=new Set();
   const done=new Set();
   avail.forEach(x=>{
     const L=loads.get(x);if(!L)return;
     done.add(x);
+    const prevEnded=lastEnded;lastEnded=new Set();
     let alloc=[];
     const live=st.filter(s=>s.rem>0);
     if(!live.length)return;
@@ -591,29 +592,44 @@ function buildArrangement(classes,rooms,rules){
          (avoids the last rooms being filled by one class only) */
       const gRem={};live.forEach(z=>{gRem[gk(z)]=(gRem[gk(z)]||0)+z.rem;});
       const fresh=live.filter(z=>!z.began).sort((a,b)=>gRem[gk(b)]-gRem[gk(a)]||a.i-b.i);
-      /* new classes: prefer a different class (grade) from those already in the room - sections share a question paper */
-      const pickFresh=(chosen,n)=>{const used=new Set(chosen.map(gk)),a=[],b=[];
-        fresh.forEach(z=>{if(!used.has(gk(z))){used.add(gk(z));a.push(z);}else b.push(z);});
-        return a.concat(b).slice(0,n);};
+      /* When a section ends (III-A), the next section of that class (III-B) starts right there: in the same room
+         or the next one. Otherwise new classes prefer a grade not already in the room (same question paper). */
+      const pickFresh=(usedIn,prio,n)=>{const used=new Set(usedIn),a=[],b=[];
+        fresh.slice().sort((p,q)=>(prio.has(gk(q))-prio.has(gk(p)))||gRem[gk(q)]-gRem[gk(p)]||p.i-q.i).forEach(z=>{
+          if(!used.has(gk(z))){used.add(gk(z));a.push(z);}else b.push(z);});
+        return (allowSame?a.concat(b):a).slice(0,n);};
+      let allowSame=false,ending=[];
       let pc=Math.max(1,Math.floor(L*pct/100)),ch,caps,relaxed=false;
       for(;;){
-        const keep=started.slice(0,k);
-        ch=keep.concat(pickFresh(keep,Math.max(0,k-keep.length)));
+        const keep=started.slice(0,k),share=Math.ceil(L/Math.max(1,k));
+        ending=keep.filter(z=>z.rem<=Math.ceil(share*1.5));
+        const prio=new Set([...prevEnded,...ending.map(gk)]);
+        const used0=keep.filter(z=>!ending.includes(z)).map(gk);
+        const need=Math.min(Math.max(0,k-keep.length)+ending.length,Math.max(0,maxC-keep.length));
+        ch=keep.concat(pickFresh(used0,prio,Math.max(need,Math.max(0,k-keep.length))));
         caps=ch.map(z=>Math.min(z.rem,ch.length>1?pc:L));
         if(caps.reduce((a,b)=>a+b,0)>=L)break;
-        if(k<Math.min(maxC,live.length))k++;
+        if(!allowSame&&fresh.length&&ch.length<live.length)allowSame=true;
+        else if(k<Math.min(maxC,live.length))k++;
         else if(pc<L){pc=L;relaxed=true;}
         else if(k<live.length){k++;relaxed=true;}
         else break;
       }
       if(relaxed)warnings.push("Room "+x.room.name+": class limits had to be relaxed to seat everyone.");
-      const q=distributeSeats(L,ch.map(()=>1),caps);
+      /* a class that is nearly finished is finished in this room, so the next section can start here */
+      const fin=ch.map((z,jx)=>ending.includes(z)&&z.rem<=caps[jx]);
+      const finSum=ch.reduce((a,z,jx)=>a+(fin[jx]?z.rem:0),0);
+      let q;
+      if(finSum>0&&finSum<=L){
+        const rest=ch.map((z,jx)=>jx).filter(jx=>!fin[jx]),qr=distributeSeats(L-finSum,rest.map(()=>1),rest.map(jx=>caps[jx]));
+        q=ch.map((z,jx)=>fin[jx]?z.rem:0);rest.forEach((jx,n)=>{q[jx]=qr[n];});
+      }else q=distributeSeats(L,ch.map(()=>1),caps);
       ch.forEach((z,jx)=>{if(q[jx]>0){if(!z.began)z.began=++beganSeq;alloc.push([z,q[jx]]);}});
     }
     alloc.sort((a,b)=>a[0].i-b[0].i);
     const allocations=alloc.map(([s,q])=>{
       const a={classId:s.c.id,className:s.c.className,section:s.c.section,from:s.next,to:s.next+q-1,count:q};
-      s.next+=q;s.rem-=q;return a;});
+      s.next+=q;s.rem-=q;if(s.rem<=0)lastEnded.add(String(s.c.className).trim().toLowerCase());return a;});
     const seats=orderSeats(allocations.map(a=>({classId:a.classId,label:a.className+"-"+a.section,className:a.className,section:a.section,from:a.from,count:a.count})),rules.avoidSame);
     out.push({roomId:x.room.id,roomName:x.room.name,capacity:x.cap,allocations,seats,_idx:rooms.indexOf(x.room)});
   });
