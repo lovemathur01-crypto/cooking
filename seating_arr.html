@@ -601,7 +601,8 @@ function buildArrangement(classes,rooms,rules){
       let allowSame=false,ending=[];
       let pc=Math.max(1,Math.floor(L*pct/100)),ch,caps,relaxed=false;
       for(;;){
-        const keep=started.slice(0,k),share=Math.ceil(L/Math.max(1,k));
+        /* every class already in progress MUST continue in this room (no skipped rooms) */
+        const keep=started.slice(0,Math.max(k,Math.min(maxC,started.length))),share=Math.ceil(L/Math.max(1,keep.length,k));
         ending=keep.filter(z=>z.rem<=Math.ceil(share*1.5));
         const prio=new Set([...prevEnded,...ending.map(gk)]);
         const used0=keep.filter(z=>!ending.includes(z)).map(gk);
