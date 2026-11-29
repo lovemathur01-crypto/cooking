@@ -108,7 +108,15 @@
     </div>
     <div class="card">
       <details><summary>How to write the file (formats allowed)</summary>
-<pre>TEXT (.txt)
+<pre>MARKDOWN WITH ANSWER KEY (.txt / .md)  — read automatically
+## 1. Marketing 1 MCQ.pdf
+**1. Question?** [UGC NET 2025]
+(a) ...  (b) ...  (c) ...  (d) ...
+*Codes:* (a) A, B | (b) C, D   (also works)
+### Correct Answers
+1.(d), 2.(b), 3.(c) ...
+
+TEXT (.txt)
 1. Question text?
 A) option one
 B) option two
@@ -342,7 +350,7 @@ function finalize(raw){
       if(ci<0 && r.answerText) ci=opts.findIndex(o=>o.toLowerCase()===r.answerText.trim().toLowerCase());
     }
     if(!r.question || opts.length<2 || ci<0 || ci>=opts.length){ skipped++; continue; }
-    good.push({question:String(r.question).trim(), options:opts, correct:ci, explanation:(r.explanation||'').trim(), guessed:!!r.guessed});
+    good.push({question:String(r.question).trim(), options:opts, correct:ci, explanation:(r.explanation||'').trim(), guessed:!!r.guessed, sec:r.sec||'', tag:r.tag||''});
   }
   return {good, skipped};
 }
@@ -351,6 +359,74 @@ function parseAny(name,text){
   if(n.endsWith('.json')||t.startsWith('[')||t.startsWith('{')){ try{ return parseJSON(t) }catch(e){} }
   if(n.endsWith('.csv')) return parseCSV(t);
   return parseText(t);
+}
+
+/* ================= MARKDOWN + ANSWER-KEY READER ================= */
+/* For files like: "## 1. Marketing 1 MCQ.pdf", "**1. Question** [UGC NET 2025]", "(a) option",
+   "*Codes:* (a) .. | (b) ..", and "### Correct Answers" with "1.(d), 2.(b), ..." */
+function isMD(t){ return /^\s*\*\*\s*\d+\.\s/m.test(t); }
+function parseMD(text){
+  const tagRe=/\[([^\]]*(?:UGC|NET|JRF)[^\]]*)\]/i;
+  const lines=text.replace(/\r/g,'').split('\n');
+  let sec={name:'',qs:[],key:{}}; const secs=[sec];
+  let cur=null, pass=null, mode='q';
+  const short=h=>h.replace(/^\d+\.\s*/,'').replace(/\.pdf/i,'').replace(/\s*MCQ\b/i,'').replace(/\s*\(.*$/,'').trim();
+  const flush=()=>{
+    if(cur){
+      let q=cur.stem.join('\n').trim();
+      if(pass && cur.n>=pass.from && cur.n<=pass.to) q='📖 '+pass.text.join(' ').trim()+'\n\n'+q;
+      cur.question=q; sec.qs.push(cur);
+    }
+    cur=null;
+  };
+  const handle=line=>{
+    let s=line.replace(/\*+/g,'').trim();
+    const tg=s.match(tagRe); if(tg){ cur.tag=cur.tag||tg[1].trim(); s=s.replace(tagRe,'').trim(); }
+    if(!s) return;
+    let m;
+    if((m=s.match(/^Codes?\s*:\s*(.*)$/i))){
+      for(const part of m[1].split(/\s*\|\s*/)){ const o=part.match(/^\(\s*([a-h])\s*\)\s*(.+)$/i); if(o) cur.options.push(o[2].trim()); }
+      return;
+    }
+    if((m=s.match(/^\(\s*([a-h])\s*\)\s*(.+)$/i))){ cur.options.push(m[2].trim()); return; }
+    if(cur.options.length){ cur.options[cur.options.length-1]+=' '+s; return; }
+    if(/^List\s*(I|II)\b/i.test(s)) s=s.replace(/^(List[^:]*:)\s*/,'$1\n').replace(/\s*\|\s*/g,'\n');
+    cur.stem.push(s);
+  };
+  for(const raw of lines){
+    const ln=raw.trim(); if(!ln) continue; let m;
+    if((m=ln.match(/^##\s+(.+)/))){ flush(); sec={name:short(m[1]),qs:[],key:{}}; secs.push(sec); mode='q'; pass=null; continue; }
+    if(/^###\s*Correct Answers/i.test(ln)){ flush(); mode='key'; continue; }
+    if(/^#/.test(ln)||/^-{3,}$/.test(ln)||/^🎯/u.test(ln)) continue;
+    if(mode==='key'){ for(const k of ln.matchAll(/(\d+)\s*\.\s*\(\s*([a-h])\s*\)/gi)) sec.key[+k[1]]=k[2].toUpperCase(); continue; }
+    if((m=ln.match(/^\**\s*Passage for Questions?\s*(\d+)\s*(?:to|-|–)\s*(\d+)/i))){ flush(); pass={from:+m[1],to:+m[2],text:[]}; continue; }
+    if((m=ln.match(/^\*\*\s*(\d+)\.\s*(.*)$/))){ flush(); cur={n:+m[1],stem:[],options:[],tag:''}; handle(m[2]); continue; }
+    if(!cur){ if(pass) pass.text.push(ln.replace(/\*+/g,'').replace(tagRe,'').trim()); continue; }
+    handle(ln);
+  }
+  flush();
+  const norm=s=>String(s).toLowerCase().replace(/\W+/g,'');
+  const kk=q=>norm(q.question)+'|'+q.options.map(norm).join('|');
+  const known=new Map(), out=[];
+  for(const s of secs) for(const q of s.qs){
+    const a=s.key[q.n]||null;
+    const r={question:q.question,options:q.options,answer:a,answerText:'',explanation:'',guessed:false,sec:s.name,tag:q.tag};
+    out.push(r); if(a) known.set(kk(r),a);
+  }
+  for(const r of out) if(!r.answer && known.has(kk(r))) r.answer=known.get(kk(r)); // same question answered in another section
+  return out;
+}
+async function aiFill(items,onProgress){
+  const B=10;
+  for(let i=0;i<items.length;i+=B){
+    onProgress(Math.min(i+B,items.length),items.length);
+    const batch=items.slice(i,i+B);
+    const p=`You are an expert in marketing (UGC NET). Choose the single correct option for each MCQ.\nReturn ONLY a JSON array like [{"i":0,"answer":"B"}], one entry per question.\n\n`
+      +batch.map((r,k)=>`Q${k}: ${r.question}\n`+r.options.map((o,j)=>`${L[j]}) ${o}`).join('\n')).join('\n\n');
+    try{ const arr=pickJSON(await aiText(p,'default'),'[',']');
+      for(const a of arr){ const r=batch[a.i]; if(r&&/^[A-Ha-h]$/.test(String(a.answer||''))){ r.answer=String(a.answer).toUpperCase(); r.guessed=true; } }
+    }catch(e){}
+  }
 }
 
 /* ================= COPY TO CLIPBOARD ================= */
@@ -385,7 +461,7 @@ function startQuiz(list){
 }
 function show(){
   const q=Q[idx];
-  $('#qn').textContent=`Question ${idx+1} of ${Q.length}`; $('#sc').textContent=`Score: ${score}`;
+  $('#qn').textContent=`Question ${idx+1} of ${Q.length}`+(q.sec?` · ${q.sec}`:'')+(q.tag?` · ${q.tag}`:''); $('#sc').textContent=`Score: ${score}`;
   $('#pb').style.width=(idx/Q.length*100)+'%'; $('#qt').textContent=q.question;
   $('#ops').innerHTML=q.options.map((o,i)=>`<button class="opt" data-i="${i}"><span class="l">${L[i]}</span><span>${esc(o)}</span></button>`).join('');
   $('#ops').querySelectorAll('.opt').forEach(b=>b.onclick=()=>pick(+b.dataset.i));
@@ -473,7 +549,16 @@ $('#key').addEventListener('input',()=>{});
 $('#make').onclick=async()=>{
   const t=$('#paste').value.trim(); if(!t){ say('Please upload a file or paste some questions first.'); return; }
   const btn=$('#make'); let raw, note='';
-  const structured = /\.(json|csv)$/i.test(fileName) || /^[\[{]/.test(t);
+  const md = !/\.(json|csv)$/i.test(fileName) && isMD(t);
+  const structured = md || /\.(json|csv)$/i.test(fileName) || /^[\[{]/.test(t);
+  if(md){
+    raw=parseMD(t); const need=raw.filter(r=>!r.answer);
+    if(need.length && $('#ai').checked && aiReady()){
+      btn.disabled=true; await aiFill(need,(i,n)=>say(`🤖 AI is choosing answers for questions with no answer key… ${i} of ${n}`,true)); btn.disabled=false;
+    }
+    const still=raw.filter(r=>!r.answer).length;
+    note=' (Answer keys read from your file.)'+(still?` ${still} had no answer key and were skipped — turn on AI to answer them.`:'');
+  }
   if($('#ai').checked && aiReady() && !structured){
     btn.disabled=true;
     try{
@@ -488,7 +573,7 @@ $('#make').onclick=async()=>{
   const {good,skipped}=finalize(raw);
   if(!good.length){ say('No valid questions found. Each question needs at least 2 options and an answer.'+note); return; }
   const gs=good.filter(q=>q.guessed).length;
-  say(`✅ Found <b>${good.length}</b> questions.`+(skipped?` ${skipped} skipped (no options).`:'')+(gs?` ${gs} had no answer key — AI chose them (marked ⚠).`:'')+note, true);
+  say(`✅ Found <b>${good.length}</b> questions.`+(skipped?` ${skipped} skipped (no answer / no options).`:'')+(gs?` ${gs} had no answer key — AI chose them (marked ⚠).`:'')+note, true);
   startQuiz(good);
 };
 const SAMPLE=`1. What is the capital of France?
