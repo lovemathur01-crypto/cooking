@@ -145,7 +145,8 @@ function viewTasks(){
   if(!list.length)grid.appendChild(h("div",{class:"none"},"No staff match."));
   list.forEach(function(s){var on=d.staff.indexOf(s.id)>=0;
    var cb=h("input",{type:"checkbox",checked:on,onchange:function(){var i=d.staff.indexOf(s.id);if(cb.checked&&i<0)d.staff.push(s.id);if(!cb.checked&&i>=0)d.staff.splice(i,1);upd()}});
-   grid.appendChild(h("label",{class:"chk"},cb,s.name))});upd()}
+   var gd=h("button",{class:"btn s d",title:"Delete this staff member",style:"padding:1px 8px",onclick:function(){if(gd.classList.contains("sure")){S.staff=S.staff.filter(function(o){return o.id!==s.id});S.tasks.forEach(function(t){t.staff=t.staff.filter(function(i){return i!==s.id});t.doneBy=t.doneBy.filter(function(i){return i!==s.id})});d.staff=d.staff.filter(function(i){return i!==s.id});changed();render()}else{gd.classList.add("sure");gd.textContent="Delete?";setTimeout(function(){gd.classList.remove("sure");gd.textContent="×"},2500)}}},"×");
+   grid.appendChild(h("div",{style:"display:flex;align-items:center;gap:4px"},h("label",{class:"chk",style:"flex:1;min-width:0"},cb,s.name),gd))});upd()}
  var fi=h("input",{type:"text",placeholder:"Search staff…",value:filt,oninput:function(){filt=fi.value;drawGrid()}});
  function vis(){var q=filt.toLowerCase();return S.staff.filter(function(s){return !q||s.name.toLowerCase().indexOf(q)>=0})}
  drawGrid();
@@ -158,6 +159,7 @@ function viewTasks(){
    h("button",{class:"btn s",onclick:function(){vis().forEach(function(s){if(d.staff.indexOf(s.id)<0)d.staff.push(s.id)});drawGrid()}},"Select all"),
    h("button",{class:"btn s",onclick:function(){var ids=vis().map(function(s){return s.id});d.staff=d.staff.filter(function(i){return ids.indexOf(i)<0});drawGrid()}},"Clear"),cnt),
   grid,
+  (function(){var qi=h("input",{type:"text",placeholder:"Add a new staff name…"});function go(){var n=qi.value.trim();if(!n)return;if(S.staff.some(function(o){return o.name.toLowerCase()===n.toLowerCase()})){qi.style.borderColor="#b42318";return}var id=uid("s");S.staff.push({id:id,name:n});d.staff.push(id);filt="";changed();render()}qi.addEventListener("keydown",function(e){if(e.key==="Enter")go()});return h("div",{class:"tools",style:"margin:8px 0 0"},h("div",{style:"flex:1;min-width:200px"},qi),h("button",{class:"btn s",onclick:go},"+ Add staff"))})(),
   h("div",{class:"actions"},
    h("button",{class:"btn p",onclick:function(){
      var t=d.title.trim();if(!t){ti.focus();ti.style.borderColor="#b42318";return}
