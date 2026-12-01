@@ -19,6 +19,7 @@ main{max-width:1000px;margin:0 auto;padding:16px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
 h2{font-size:16px;margin:0 0 12px}
 label.l{display:block;font-size:12px;font-weight:600;color:var(--mute);margin-bottom:4px;text-transform:uppercase;letter-spacing:.4px}
+textarea{width:100%;padding:9px 11px;border:1px solid #cfccc2;border-radius:8px;font:inherit;background:#fff;color:var(--ink);resize:vertical;min-height:62px}
 input[type=text],input[type=date],select{width:100%;padding:9px 11px;border:1px solid #cfccc2;border-radius:8px;font:inherit;background:#fff;color:var(--ink)}
 input:focus,select:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 .row{display:grid;grid-template-columns:1fr 190px;gap:12px;margin-bottom:12px}
@@ -45,6 +46,8 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--acc);outli
 .pill.pend{background:var(--pendbg);color:var(--pend)}.pill.done{background:var(--donebg);color:var(--done)}
 .chips{display:flex;flex-wrap:wrap;gap:5px}
 .chip{background:var(--accbg);color:var(--acc2);border-radius:99px;padding:2px 10px;font-size:13px}
+.note{background:#fff8e6;border:1px solid #f0dca6;border-radius:8px;padding:7px 10px;font-size:14px;white-space:pre-wrap;word-break:break-word}
+.sub{font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.4px}
 .none{color:var(--mute);font-style:italic;font-size:13px}
 .empty{text-align:center;color:var(--mute);padding:28px}
 .srow{display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
@@ -55,10 +58,10 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--acc);outli
 .seg{display:inline-flex;border:1px solid #cfccc2;border-radius:8px;overflow:hidden}
 .seg button{border:0;background:#fff;padding:7px 12px;font:inherit;font-weight:600;cursor:pointer;color:var(--mute)}
 .seg button.on{background:var(--acc);color:#fff}
-.rs{border:1px solid var(--line);border-radius:10px;margin-bottom:10px;overflow:hidden;background:#fff}
-.rh{display:flex;justify-content:space-between;gap:10px;background:#f1efe8;padding:8px 12px;font-weight:700}
+.rs{border:1px solid var(--line);border-radius:8px;margin-bottom:6px;overflow:hidden;background:#fff}
+.rh{display:flex;justify-content:space-between;gap:10px;background:#f1efe8;padding:5px 10px;font-weight:700;font-size:14px}
 .rh span:last-child{font-weight:600;color:var(--mute);font-size:13px;white-space:nowrap}
-.rb{padding:8px 12px}.rb div{padding:2px 0}
+.rb{padding:5px 10px;font-size:13px}.rb div{padding:1px 0}
 .rb .dn{color:var(--done)}
 #ov{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;z-index:20;padding:20px;overflow:auto}
 #ov.on{display:block}
@@ -75,7 +78,7 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--acc);outli
 <main id="app"></main>
 <div id="ov"><div class="box" id="ovbox"></div></div>
 
-<script type="application/json" id="state">__STATE__</script>
+<script type="application/json" id="state">{"rev": 1, "staff": [{"id": "s1", "name": "Aastha Kaushik Ma'am"}, {"id": "s2", "name": "Aditi Gairola Ma'am"}, {"id": "s3", "name": "Anju Rani Bhatt Ma'am"}, {"id": "s4", "name": "Anurag Saini Sir"}, {"id": "s5", "name": "Aruna Ma'am"}, {"id": "s6", "name": "Asha Chamoli Ma'am"}, {"id": "s7", "name": "Babli Devi Chauhan Ma'am"}, {"id": "s8", "name": "Chitra Bisht Ma'am"}, {"id": "s9", "name": "Deepanki Manchanda Ahuja Ma'am"}, {"id": "s10", "name": "Deepika Chaudhary Ma'am"}, {"id": "s11", "name": "Deepika Jaswal Ma'am"}, {"id": "s12", "name": "Deepika Rana Ma'am"}, {"id": "s13", "name": "Deepti Ma'am"}, {"id": "s14", "name": "Inder Sir"}, {"id": "s15", "name": "Kirti Dhingra Ma'am"}, {"id": "s16", "name": "Kulvinder Ma'am"}, {"id": "s17", "name": "Kartik Sir"}, {"id": "s18", "name": "Laxmi Ma'am"}, {"id": "s19", "name": "Mamta Ma'am"}, {"id": "s20", "name": "Manmeet Kaur Ma'am"}, {"id": "s21", "name": "Mohni Ma'am"}, {"id": "s22", "name": "Monika Ma'am"}, {"id": "s23", "name": "Mridula Chauhan Ma'am"}, {"id": "s24", "name": "Munni Ma'am"}, {"id": "s25", "name": "Nikita Chauhan Ma'am"}, {"id": "s26", "name": "Poonam Ma'am"}, {"id": "s27", "name": "Raksha Ma'am"}, {"id": "s28", "name": "Rakesh Pathak Sir"}, {"id": "s29", "name": "Ravina Ma'am"}, {"id": "s30", "name": "Reena Rana Ma'am"}, {"id": "s31", "name": "Samta Gupta Ma'am"}, {"id": "s32", "name": "Sandhya Dimri Ma'am"}, {"id": "s33", "name": "Sonia Verma Ma'am"}, {"id": "s34", "name": "Sunil Dutt Sir"}, {"id": "s35", "name": "Subhan Lal Sir"}, {"id": "s36", "name": "Sudesh Sir"}, {"id": "s37", "name": "Suman Verma Ma'am"}, {"id": "s38", "name": "Swati Ma'am"}, {"id": "s39", "name": "Twinkal Ma'am"}, {"id": "s40", "name": "Swetlana"}, {"id": "s41", "name": "Vishal Rathor Sir"}], "tasks": [{"id": "tmx4fnapfvkk4", "title": "ssd", "date": "2026-12-01", "note": "sdd", "doneBy": [], "staff": ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9", "s10", "s11", "s12", "s13", "s14", "s15", "s16", "s17", "s18", "s19", "s20", "s21", "s22", "s23", "s24", "s25", "s26", "s27", "s28", "s29", "s30", "s31", "s32", "s33", "s34", "s35", "s36", "s37", "s38", "s39", "s40", "s41"]}]}</script>
 <script>
 (function(){
 "use strict";
@@ -86,8 +89,9 @@ try{var raw=document.getElementById("state").textContent.trim();if(raw&&raw!=="_
 var loc=null;try{loc=JSON.parse(localStorage.getItem(LS)||"null")}catch(e){}
 if(loc&&(!S||(loc.rev||0)>(S.rev||0)))S=loc;
 if(!S||!S.staff){S={rev:0,staff:NAMES.map(function(n,i){return{id:"s"+(i+1),name:n}}),tasks:[]}}
+S.tasks.forEach(function(t){if(!t.doneBy)t.doneBy=t.done?t.staff.slice():[];if(t.note==null)t.note=""});
 var tab=(location.hash||"#tasks").slice(1);if(["tasks","staff","report"].indexOf(tab)<0)tab="tasks";
-var edit=null, draft=null, filt="", rmode="staff", rstat="all", rempty=false, sstaffQ="", renaming=null;
+var edit=null, draft=null, filt="", rmode="task", rstat="all", rempty=false, sstaffQ="", renaming=null;
 var art=null, dl=null;
 try{claude.use("artifact").then(function(a){art=a}).catch(function(){})}catch(e){}
 try{claude.use("downloads").then(function(a){dl=a}).catch(function(){})}catch(e){}
@@ -98,6 +102,8 @@ function h(tag,at){var e=document.createElement(tag);at=at||{};for(var k in at){
  return e}
 function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function fmt(d){if(!d)return"";var p=d.split("-");if(p.length!==3)return d;var m=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];return +p[2]+" "+m[+p[1]-1]+" "+p[0]}
+function nDone(t){return t.staff.filter(function(i){return t.doneBy.indexOf(i)>=0}).length}
+function allDone(t){return t.staff.length>0&&nDone(t)===t.staff.length}
 function sname(id){for(var i=0;i<S.staff.length;i++)if(S.staff[i].id===id)return S.staff[i].name;return null}
 function sorted(){return S.staff.slice().sort(function(a,b){return a.name.localeCompare(b.name)})}
 
@@ -127,9 +133,10 @@ function render(){renderTabs();var a=document.getElementById("app");a.textConten
 /* ---------- tasks ---------- */
 function viewTasks(){
  var w=h("div");
- if(!draft)draft={title:"",date:today(),staff:[]};
+ if(!draft)draft={title:"",date:today(),note:"",staff:[]};
  var d=draft;
  var ti=h("input",{type:"text",placeholder:"e.g. Submit attendance register",value:d.title,oninput:function(){d.title=ti.value}});
+ var ni2=h("textarea",{placeholder:"Notice / instructions for staff (optional)",oninput:function(){d.note=ni2.value}});ni2.value=d.note||"";
  var di=h("input",{type:"date",value:d.date,onchange:function(){d.date=di.value}});
  var cnt=h("span",{class:"count"});
  function upd(){cnt.textContent=d.staff.length+" of "+S.staff.length+" selected"}
@@ -145,7 +152,8 @@ function viewTasks(){
  w.appendChild(h("div",{class:"card"},
   h("h2",{},edit?"Edit task":"Add a task"),
   h("div",{class:"row"},h("div",{},h("label",{class:"l"},"Task"),ti),h("div",{},h("label",{class:"l"},"Date"),di)),
-  h("label",{class:"l"},"Tick the staff for this task"),
+  h("div",{style:"margin-bottom:12px"},h("label",{class:"l"},"Notice (text)"),ni2),
+  h("label",{class:"l"},"Tick the staff this task is for"),
   h("div",{class:"tools"},fi,
    h("button",{class:"btn s",onclick:function(){vis().forEach(function(s){if(d.staff.indexOf(s.id)<0)d.staff.push(s.id)});drawGrid()}},"Select all"),
    h("button",{class:"btn s",onclick:function(){var ids=vis().map(function(s){return s.id});d.staff=d.staff.filter(function(i){return ids.indexOf(i)<0});drawGrid()}},"Clear"),cnt),
@@ -153,23 +161,32 @@ function viewTasks(){
   h("div",{class:"actions"},
    h("button",{class:"btn p",onclick:function(){
      var t=d.title.trim();if(!t){ti.focus();ti.style.borderColor="#b42318";return}
-     if(edit){var k=S.tasks.filter(function(x){return x.id===edit})[0];if(k){k.title=t;k.date=d.date;k.staff=d.staff.slice()}}
-     else S.tasks.unshift({id:uid("t"),title:t,date:d.date,done:false,staff:d.staff.slice()});
+     if(edit){var k=S.tasks.filter(function(x){return x.id===edit})[0];if(k){k.title=t;k.date=d.date;k.note=d.note.trim();k.staff=d.staff.slice();k.doneBy=k.doneBy.filter(function(i){return k.staff.indexOf(i)>=0})}}
+     else S.tasks.unshift({id:uid("t"),title:t,date:d.date,note:d.note.trim(),doneBy:[],staff:d.staff.slice()});
      edit=null;draft=null;filt="";changed();render()}},edit?"Save changes":"Add task"),
    edit&&h("button",{class:"btn",onclick:function(){edit=null;draft=null;render()}},"Cancel"))));
  w.appendChild(h("h2",{style:"margin:18px 2px 10px"},"Tasks ("+S.tasks.length+")"));
  if(!S.tasks.length)w.appendChild(h("div",{class:"card empty"},"No tasks yet. Add the first one above."));
  S.tasks.forEach(function(t){
-  var names=t.staff.map(sname).filter(Boolean).sort();
+  var ids=t.staff.filter(sname).sort(function(x,y){return sname(x).localeCompare(sname(y))});
   var del=h("button",{class:"btn s d",onclick:function(){if(del.classList.contains("sure")){S.tasks=S.tasks.filter(function(x){return x.id!==t.id});if(edit===t.id){edit=null;draft=null}changed();render()}else{del.classList.add("sure");del.textContent="Sure?";setTimeout(function(){del.classList.remove("sure");del.textContent="Delete"},2500)}}},"Delete");
+  var nd=nDone(t),tot=ids.length,all=allDone(t);
+  var grid2=h("div",{class:"grid",style:"max-height:none"});
+  ids.forEach(function(i){var on=t.doneBy.indexOf(i)>=0;
+   var cb=h("input",{type:"checkbox",checked:on,onchange:function(){var k=t.doneBy.indexOf(i);if(cb.checked&&k<0)t.doneBy.push(i);if(!cb.checked&&k>=0)t.doneBy.splice(k,1);changed();render()}});
+   grid2.appendChild(h("label",{class:"chk",style:on?"color:#15803d":""},cb,sname(i)))});
   w.appendChild(h("div",{class:"card task"},
    h("div",{class:"th"},
-    h("div",{class:"tt"+(t.done?" done":"")},t.title),
+    h("div",{class:"tt"+(all?" done":"")},t.title),
     h("span",{class:"date"},fmt(t.date)),
-    h("button",{class:"pill "+(t.done?"done":"pend"),title:"Click to toggle",onclick:function(){t.done=!t.done;changed();render()}},t.done?"Done":"Pending")),
-   names.length?h("div",{class:"chips"},names.map(function(n){return h("span",{class:"chip"},n)})):h("div",{class:"none"},"No staff ticked"),
+    h("span",{class:"pill "+(all?"done":"pend")},tot?(all?"All done":nd+" of "+tot+" done"):"No staff")),
+   t.note&&h("div",{class:"note"},t.note),
+   tot?h("div",{class:"sub"},"Tick the staff who have completed this task"):h("div",{class:"none"},"No staff ticked. Use Edit to add staff."),
+   tot?grid2:null,
    h("div",{class:"actions",style:"margin:0"},
-    h("button",{class:"btn s",onclick:function(){edit=t.id;draft={title:t.title,date:t.date,staff:t.staff.slice()};filt="";render();window.scrollTo(0,0)}},"Edit"),del)))});
+    tot&&h("button",{class:"btn s",onclick:function(){t.doneBy=ids.slice();changed();render()}},"Mark all done"),
+    tot&&h("button",{class:"btn s",onclick:function(){t.doneBy=[];changed();render()}},"Clear"),
+    h("button",{class:"btn s",onclick:function(){edit=t.id;draft={title:t.title,date:t.date,note:t.note||"",staff:t.staff.slice()};filt="";render();window.scrollTo(0,0)}},"Edit"),del)))});
  return w}
 
 /* ---------- staff ---------- */
@@ -206,19 +223,28 @@ function viewStaff(){
 
 /* ---------- report ---------- */
 function reportModel(){
- var tasks=S.tasks.filter(function(t){return rstat==="all"||(rstat==="done")===!!t.done});
  var out=[];
+ function lines(dn,pn){var l=[];
+  if(rstat!=="pending")l.push({text:"Completed ("+dn.length+"): "+(dn.length?dn.join(", "):"none"),plain:true,done:true});
+  if(rstat!=="done")l.push({text:"Not completed ("+pn.length+"): "+(pn.length?pn.join(", "):"none"),plain:true,bad:true});
+  return l}
  if(rmode==="staff"){
   sorted().forEach(function(s){
-   var mine=tasks.filter(function(t){return t.staff.indexOf(s.id)>=0});
+   var mine=S.tasks.filter(function(t){return t.staff.indexOf(s.id)>=0});
+   var dn=mine.filter(function(t){return t.doneBy.indexOf(s.id)>=0}).map(function(t){return t.title});
+   var pn=mine.filter(function(t){return t.doneBy.indexOf(s.id)<0}).map(function(t){return t.title});
+   if(rstat==="done"&&!dn.length||rstat==="pending"&&!pn.length)return;
    if(!mine.length&&!rempty)return;
-   out.push({head:s.name,right:mine.length+(mine.length===1?" task":" tasks"),lines:mine.map(function(t){return{text:t.title+(t.date?"  ("+fmt(t.date)+")":""),done:!!t.done,tag:t.done?"Done":"Pending"}})})})}
+   out.push({head:s.name,right:dn.length+"/"+mine.length,lines:mine.length?lines(dn,pn):[{text:"No tasks",plain:true,muted:true}]})})}
  else{
-  tasks.forEach(function(t){var names=t.staff.map(sname).filter(Boolean).sort();
-   out.push({head:t.title,right:(t.date?fmt(t.date)+"  |  ":"")+(t.done?"Done":"Pending"),lines:names.length?[{text:names.join(", "),done:false,plain:true}]:[{text:"No staff ticked",done:false,plain:true}],sub:names.length+(names.length===1?" staff":" staff")})})}
+  S.tasks.forEach(function(t){
+   var ids=t.staff.filter(sname);
+   var dn=ids.filter(function(i){return t.doneBy.indexOf(i)>=0}).map(sname).sort(),pn=ids.filter(function(i){return t.doneBy.indexOf(i)<0}).map(sname).sort();
+   if(rstat==="done"&&!dn.length||rstat==="pending"&&!pn.length)return;
+   out.push({head:t.title,right:(t.date?fmt(t.date)+"  |  ":"")+dn.length+"/"+ids.length,lines:ids.length?lines(dn,pn):[{text:"No staff ticked",plain:true,muted:true}]})})}
  return out}
-function title(){return rmode==="staff"?"Staff Task Report (by staff)":"Staff Task Report (by task)"}
-function subtitle(){return "Generated "+fmt(today())+"   |   Showing: "+(rstat==="all"?"all tasks":rstat==="done"?"done tasks":"pending tasks")}
+function title(){return rmode==="staff"?"Task Report: Completed / Not Completed (by staff)":"Task Report: Completed / Not Completed"}
+function subtitle(){return "Generated "+fmt(today())+"   |   Showing: "+(rstat==="all"?"completed and not completed":rstat==="done"?"completed only":"not completed only")}
 function viewReport(){
  var w=h("div");
  var prev=h("div");
@@ -226,8 +252,8 @@ function viewReport(){
  var ec=h("input",{type:"checkbox",checked:rempty,onchange:function(){rempty=ec.checked;render()}});
  w.appendChild(h("div",{class:"card"},h("h2",{},"Report"),
   h("div",{class:"tools"},
-   seg([["staff","By staff"],["task","By task"]],rmode,function(v){rmode=v}),
-   seg([["all","All"],["pending","Pending"],["done","Done"]],rstat,function(v){rstat=v}),
+   seg([["task","By task"],["staff","By staff"]],rmode,function(v){rmode=v}),
+   seg([["all","All"],["pending","Not completed"],["done","Completed"]],rstat,function(v){rstat=v}),
    rmode==="staff"&&h("label",{class:"chk"},ec,"Include staff with no tasks")),
   h("div",{class:"actions",style:"margin-top:4px"},h("button",{class:"btn p",onclick:png},"Download report as PNG"))));
  var m=reportModel();
@@ -235,7 +261,7 @@ function viewReport(){
  if(!m.length)prev.appendChild(h("div",{class:"card empty"},"Nothing to show for these filters."));
  m.forEach(function(s){
   prev.appendChild(h("div",{class:"rs"},h("div",{class:"rh"},h("span",{},s.head),h("span",{},s.right)),
-   h("div",{class:"rb"},s.lines.length?s.lines.map(function(l){return h("div",{class:l.done?"dn":""},(l.plain?"":"• ")+l.text+(l.tag?" – "+l.tag:""))}):h("div",{class:"none"},"No tasks"))))});
+   h("div",{class:"rb"},s.lines.length?s.lines.map(function(l){return h("div",{class:l.done?"dn":"",style:l.muted?"color:#6b7280;font-style:italic":l.bad?"color:#b42318":""},l.text)}):h("div",{class:"none"},"No tasks"))))});
  w.appendChild(prev);return w}
 
 /* ---------- PNG ---------- */
@@ -243,25 +269,25 @@ function wrap(ctx,text,maxW){var words=text.split(/\s+/),lines=[],cur="";
  words.forEach(function(wd){var t=cur?cur+" "+wd:wd;if(ctx.measureText(t).width>maxW&&cur){lines.push(cur);cur=wd}else cur=t});
  if(cur)lines.push(cur);return lines.length?lines:[""]}
 function drawReport(){
- var m=reportModel(),W=1100,P=40,IW=W-2*P,F="system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif";
+ var m=reportModel(),W=900,P=28,IW=W-2*P,F="system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif";
  var c=document.createElement("canvas"),x=c.getContext("2d");
- var items=m.map(function(s){x.font="600 15px "+F;var rw=x.measureText(s.right).width;x.font="700 19px "+F;var hl=wrap(x,s.head,IW-rw-50);
-  x.font="16px "+F;var bl=[];(s.lines.length?s.lines:[{text:"No tasks",plain:true,none:true}]).forEach(function(l){var t=(l.plain?"":"•  ")+l.text+(l.tag?"  –  "+l.tag:"");wrap(x,t,IW-40).forEach(function(r,i){bl.push({t:i?"      "+r:r,done:l.done,none:l.none})})});
-  return{s:s,hl:hl,bl:bl,h:hl.length*26+16+bl.length*23+18}});
- var H=P+70+items.reduce(function(a,i){return a+i.h+12},0)+P-12;if(!items.length)H=P+170;
+ var items=m.map(function(s){x.font="600 13px "+F;var rw=x.measureText(s.right).width;x.font="700 15px "+F;var hl=wrap(x,s.head,IW-rw-40);
+  x.font="13px "+F;var bl=[];(s.lines.length?s.lines:[{text:"No tasks",plain:true,none:true}]).forEach(function(l){wrap(x,l.text,IW-28).forEach(function(r,i){bl.push({t:i?"    "+r:r,done:l.done,bad:l.bad,none:l.none||l.muted})})});
+  return{s:s,hl:hl,bl:bl,h:hl.length*20+10+bl.length*18+10}});
+ var H=P+56+items.reduce(function(a,i){return a+i.h+8},0)+P-8;if(!items.length)H=P+130;
  var sc=H*2>16000?1:2;c.width=W*sc;c.height=H*sc;x.scale(sc,sc);
  x.fillStyle="#fff";x.fillRect(0,0,W,H);
- x.textBaseline="alphabetic";x.fillStyle="#1f2933";x.font="700 28px "+F;x.fillText(title(),P,P+24);
- x.fillStyle="#6b7280";x.font="15px "+F;x.fillText(subtitle(),P,P+52);
- var y=P+80;
+ x.textBaseline="alphabetic";x.fillStyle="#1f2933";x.font="700 21px "+F;x.fillText(title(),P,P+20);
+ x.fillStyle="#6b7280";x.font="13px "+F;x.fillText(subtitle(),P,P+42);
+ var y=P+62;
  if(!items.length){x.fillStyle="#6b7280";x.font="italic 16px "+F;x.fillText("Nothing to show for these filters.",P,y+20)}
  items.forEach(function(it){
-  x.fillStyle="#fff";x.strokeStyle="#d9d6cc";x.lineWidth=1;rr(x,P,y,IW,it.h,10);x.fill();x.stroke();
-  var hh=it.hl.length*26+16;x.save();rr(x,P,y,IW,it.h,10);x.clip();x.fillStyle="#f1efe8";x.fillRect(P,y,IW,hh);x.restore();
-  x.fillStyle="#1f2933";x.font="700 19px "+F;it.hl.forEach(function(l,i){x.fillText(l,P+16,y+27+i*26)});
-  x.font="600 15px "+F;x.fillStyle="#6b7280";x.textAlign="right";x.fillText(it.s.right,P+IW-16,y+27);x.textAlign="left";
-  x.font="16px "+F;it.bl.forEach(function(l,i){x.fillStyle=l.none?"#6b7280":l.done?"#15803d":"#1f2933";x.fillText(l.t,P+16,y+hh+24+i*23)});
-  y+=it.h+12});
+  x.fillStyle="#fff";x.strokeStyle="#d9d6cc";x.lineWidth=1;rr(x,P,y,IW,it.h,8);x.fill();x.stroke();
+  var hh=it.hl.length*20+10;x.save();rr(x,P,y,IW,it.h,8);x.clip();x.fillStyle="#f1efe8";x.fillRect(P,y,IW,hh);x.restore();
+  x.fillStyle="#1f2933";x.font="700 15px "+F;it.hl.forEach(function(l,i){x.fillText(l,P+12,y+19+i*20)});
+  x.font="600 13px "+F;x.fillStyle="#6b7280";x.textAlign="right";x.fillText(it.s.right,P+IW-12,y+19);x.textAlign="left";
+  x.font="13px "+F;it.bl.forEach(function(l,i){x.fillStyle=l.none?"#6b7280":l.done?"#15803d":l.bad?"#b42318":"#1f2933";x.fillText(l.t,P+12,y+hh+15+i*18)});
+  y+=it.h+8});
  return c}
 function rr(x,a,b,w,h2,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h2,r);x.arcTo(a+w,b+h2,a,b+h2,r);x.arcTo(a,b+h2,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()}
 function overlay(canvas){var ov=document.getElementById("ov"),bx=document.getElementById("ovbox");bx.textContent="";
