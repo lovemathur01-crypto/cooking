@@ -1045,6 +1045,7 @@ function generateArrangement(prev){
    if(!results[an])return;
    PERIODS.forEach(p=>{
     const pr=prev.results[an][p],r=results[an][p];
+    if(pr&&pr.status==="notreq"&&r&&r.status==="unassigned"){r.status="notreq";r.substitute="NOT REQUIRED";return}
     if(!pr||pr.status!=="assigned"||!r||r.status!=="unassigned")return;
     const t=pr.substitute,k=key(t);
     if(absence[k])return;
@@ -1080,8 +1081,9 @@ function chartDutyOptions(absName,pi){
  });
  cands.sort((a,b)=>(a.leftAfter<1)-(b.leftAfter<1)||a.duties-b.duties||b.leftAfter-a.leftAfter||a.t.localeCompare(b.t));
  const custom=!!r.custom&&r.status==="assigned";
- let opts=custom?`<option value="__KEEP__" selected>> Typed: ${escapeHTML(r.substitute)}</option>`:(r.status==="unassigned"?'<option value="__NONE__" selected>— Unassigned: choose or type —</option>':'');
+ let opts=custom?`<option value="__KEEP__" selected>> Typed: ${escapeHTML(r.substitute)}</option>`:(r.status==="unassigned"?'<option value="__NONE__" selected>— Unassigned: choose or type —</option>':(r.status==="notreq"?'<option value="__NOTREQ__" selected>NOT REQUIRED</option>':''));
  opts+='<option value="__AUTO__">AUTO — best teacher (keeps free IPs)</option>';
+ if(r.status!=="notreq")opts+='<option value="__NOTREQ__">NOT REQUIRED</option>';
  cands.forEach(c=>{
   const label=c.isCur
    ?`[ok] ${c.t} — ${c.leftAfter} free IP left | ${c.duties} duties (selected)`
@@ -1145,6 +1147,8 @@ function dutyChoiceChanged(absName,pi,value){
   if(sub){r.status="assigned";r.substitute=sub}
  }else if(value==="__NONE__"){
   delete r.custom;r.status="unassigned";r.substitute="UNASSIGNED";
+ }else if(value==="__NOTREQ__"){
+  delete r.custom;r.status="notreq";r.substitute="NOT REQUIRED";
  }else{
   if(!ensurePeriodUnique(absName,pi,value)){
    alert("That teacher is not eligible for this IP. They may be teaching, unavailable, absent, on Examination Duty / Extra Class, or already on duty in this IP.");
@@ -1202,10 +1206,10 @@ function buildChartHTML(editable){
    const orig=normalize(r.original);
    const classHtml=escapeHTML(orig||"FREE");
    let sub="",cls="";
-   if(r.status==="assigned"||r.status==="unassigned"){
-    const text=r.status==="assigned"?escapeHTML(r.substitute):"UNASSIGNED";
+   if(r.status==="assigned"||r.status==="unassigned"||r.status==="notreq"){
+    const text=r.status==="assigned"?escapeHTML(r.substitute):r.status==="notreq"?"NOT REQUIRED":"UNASSIGNED";
     sub=ed?`<div class="screen-only">${chartDutyOptions(a.name,pi)}</div><div class="print-only">${text}</div>`:text;
-    cls=r.status==="unassigned"?"unassigned":"got-sub";
+    cls=r.status==="unassigned"?"unassigned":r.status==="notreq"?"free":"got-sub";
    }else if(r.status==="no-duty"){sub="FREE";cls="free"}
    else if(r.status==="na"){sub="NA";cls="free"}
    else if(r.status==="lunch"){sub="LUNCH";cls="off"}
@@ -1427,6 +1431,7 @@ function exportCellInfo(a,p){
  let sub="",kind="off";
  if(r.status==="assigned"){sub=r.substitute;kind="got"}
  else if(r.status==="unassigned"){sub="UNASSIGNED";kind="un"}
+ else if(r.status==="notreq"){sub="NOT REQUIRED";kind="free"}
  else if(r.status==="no-duty"){sub="FREE";kind="free"}
  else if(r.status==="na"){sub="NA";kind="free"}
  else if(r.status==="lunch"){sub="LUNCH"}
