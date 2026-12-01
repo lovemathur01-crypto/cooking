@@ -116,7 +116,7 @@
 ### Correct Answers
 1.(d), 2.(b), 3.(c) ...
 
-TEXT (.txt)
+TEXT (.txt)  — also with **Answer: (c)** lines and "**Source 1: name**" headings
 1. Question text?
 A) option one
 B) option two
@@ -287,18 +287,23 @@ function getExplain(q){
 /* ================= FREE SMART READER (no AI) ================= */
 function parseText(text){
   const noise = [/^_{3,}$/, /^questions?\s*\d+/i, /^\(questions?\b.*\)$/i, /^\(note:/i, /^here (is|are)\b/i, /[\u{1F300}-\u{1FAFF}]/u, /^\((?:UGC|NET|CBSE|SSC|IBPS|RBI|JRF)\b.*\)$/i, /^codes?\s*:?$/i];
-  const lines = text.replace(/\r/g,'').split('\n').map(s=>s.trim()).filter(l=>!noise.some(r=>r.test(l)));
+  const lines = text.replace(/\r/g,'').split('\n').map(s=>s.replace(/\*+/g,'').trim()).filter(l=>!noise.some(r=>r.test(l)));
   const parenStyle = (text.match(/^\s*\(\s*[a-dA-D]\s*\)\s+\S/gm)||[]).length >= 3;
-  const out=[]; let cur=null, lastN=0;
+  const out=[]; let cur=null, lastN=0, secName='';
+  const shortSec=h=>h.replace(/\.pdf/i,'').replace(/\s*MCQ\b/i,'').replace(/\s*\(.*$/,'').trim();
+  // put List I / List II items and Statement II / Reason (R) on their own lines
+  const fmtQ=q=>q.replace(/^(List\s*(?:I|II)[^:]*:)[ \t]*(.*)$/gim,(_,a,b)=>a+(b?'\n'+b.replace(/,\s*(?=[A-E1-9]\.\s)/g,'\n'):'')).replace(/[ \t]+(?=(?:Statement II|Reason \(R\)):)/g,'\n');
   const reQ=/^(?:q(?:uestion)?\s*)?(\d+)\s*[\.\):\-]\s*(.+)/i;
   const reO = parenStyle ? /^\(\s*([A-Ha-h])\s*\)\s*(.+)/ : /^\(?([A-Ha-h])[\)\.\:]\s+(.+)/;
   const reA=/^\(?\s*(?:ans(?:wer)?|correct(?:\s*answer)?|right\s*answer)\s*[:\-=]\s*\(?([A-Ha-h])?\)?[\)\.]?\s*(.*?)\)?$/i;
   const reE=/^(?:explanation|reason|exp)\s*[:\-]\s*(.+)/i;
-  const fresh=q=>({question:q,options:[],answer:null,answerText:'',explanation:''});
-  const push=()=>{ if(cur) out.push(cur); cur=null; };
+  const fresh=q=>({question:q,options:[],answer:null,answerText:'',explanation:'',sec:secName,tag:''});
+  const push=()=>{ if(cur){ cur.question=fmtQ(cur.question); out.push(cur); } cur=null; };
   for(const ln of lines){
     if(!ln){ if(cur&&cur.answer!==null) push(); continue; }
     let m;
+    if(/^-{3,}$/.test(ln)) continue;
+    if(/^(?:#+\s*)?Source\s*\d+\s*[:\-]/i.test(ln)){ push(); lastN=0; secName=shortSec(ln.replace(/^#+\s*/,'').replace(/^Source\s*\d+\s*[:\-]\s*/i,'')); continue; }
     if(cur && (m=ln.match(reA))){ cur.answer=m[1]?m[1].toUpperCase():''; cur.answerText=m[2]||''; continue; }
     if(cur && (m=ln.match(reE))){ cur.explanation=m[1]; continue; }
     if(cur && (m=ln.match(reO))){ cur.options.push(m[2]); continue; }
@@ -555,14 +560,15 @@ $('#make').onclick=async()=>{
   const t=$('#paste').value.trim(); if(!t){ say('Please upload a file or paste some questions first.'); return; }
   const btn=$('#make'); let raw, note='';
   const md = !/\.(json|csv)$/i.test(fileName) && isMD(t);
-  const structured = md || /\.(json|csv)$/i.test(fileName) || /^[\[{]/.test(t);
-  if(md){
-    raw=parseMD(t); const need=raw.filter(r=>!r.answer&&r.options.length>=2);
+  const keyed = !md && (t.match(/^\W*Answer\s*[:\-=]\s*\(?\s*[A-Ha-h]\b/gim)||[]).length>=3;
+  const structured = md || keyed || /\.(json|csv)$/i.test(fileName) || /^[\[{]/.test(t);
+  if(md||keyed){
+    raw=md?parseMD(t):parseText(t); const need=raw.filter(r=>!r.answer&&r.options.length>=2);
     if(need.length && $('#ai').checked && aiReady()){
       btn.disabled=true; await aiFill(need,(i,n)=>say(`🤖 AI is choosing answers for questions with no answer key… ${i} of ${n}`,true)); btn.disabled=false;
     }
     const still=raw.filter(r=>!r.answer&&r.options.length>=2).length, noOpt=raw.filter(r=>r.options.length<2).length;
-    note=` (${raw.length} questions read.)`+(noOpt?` ${noOpt} have no answer choices in the file (e.g. only List I / List II) and were skipped.`:'')+(still?` ${still} had no answer key and were skipped — turn on AI to answer them.`:'');
+    note=` (${raw.length} questions read${keyed?', answers taken from your \u201cAnswer:\u201d lines':''}.)`+(noOpt?` ${noOpt} have no answer choices in the file (e.g. only List I / List II) and were skipped.`:'')+(still?` ${still} had no answer key and were skipped — turn on AI to answer them.`:'');
   }
   if($('#ai').checked && aiReady() && !structured){
     btn.disabled=true;
