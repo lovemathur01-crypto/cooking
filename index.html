@@ -202,10 +202,7 @@ body {
     <p>Select a section to continue</p>
   </div>
 
-  <!-- =================================
-       ADD NEW BUTTONS HERE
-  ================================== -->
-
+  <!-- TAB BUTTONS -->
   <div class="tabs">
 
     <button class="tab active" onclick="openTab('exam', this)">
@@ -232,11 +229,14 @@ body {
       👤 Personal
     </button>
 
+    <!-- NEW TRACKER TAB -->
+    <button class="tab" onclick="openTab('tracker', this)">
+      📍 Tracker
+    </button>
+
   </div>
 
-  <!-- =================================
-       DASHBOARD CONTENT
-  ================================== -->
+  <!-- DASHBOARD CONTENT -->
 
   <div id="exam" class="content active">
     <h2>📝 Examination Dashboard</h2>
@@ -274,7 +274,15 @@ body {
     <a href="mcq.html">Open Personal →</a>
   </div>
 
-  <!-- ADD NEW CONTENT HERE -->
+  <!-- NEW TRACKER CONTENT -->
+  <div id="tracker" class="content">
+    <h2>📍 Tracker Dashboard</h2>
+    <p>
+      Track daily activities, task progress, pending work,
+      staff updates and completion status.
+    </p>
+    <a href="tracker.html">Open Tracker →</a>
+  </div>
 
 </div>
 
