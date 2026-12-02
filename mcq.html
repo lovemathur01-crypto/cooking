@@ -5,132 +5,165 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MCQ Quiz Maker</title>
 <style>
-  :root{--bg:#f4f6fb;--card:#fff;--ink:#1c2333;--mute:#6a7388;--line:#e2e6f0;--brand:#4f46e5;--brand2:#eef0ff;--ok:#15803d;--okbg:#e8f7ee;--bad:#b91c1c;--badbg:#fdecec;--warn:#b45309;--warnbg:#fff6e5}
-  @media(prefers-color-scheme:dark){:root{--bg:#10131c;--card:#181c28;--ink:#e8ebf5;--mute:#98a1b8;--line:#2a3042;--brand:#818cf8;--brand2:#232850;--ok:#4ade80;--okbg:#12301f;--bad:#f87171;--badbg:#3a1717;--warn:#fbbf24;--warnbg:#33290f}}
+  :root{--bg:#f3f5fb;--card:#fff;--ink:#1c2333;--mute:#6a7388;--line:#e2e6f0;--brand:#4f46e5;--brand2:#eef0ff;--ok:#15803d;--okbg:#e8f7ee;--bad:#b91c1c;--badbg:#fdecec;--warn:#b45309;--warnbg:#fff6e5;--shadow:0 1px 2px rgba(20,28,60,.05),0 6px 20px rgba(20,28,60,.06)}
+  @media(prefers-color-scheme:dark){:root{--bg:#10131c;--card:#181c28;--ink:#e8ebf5;--mute:#98a1b8;--line:#2a3042;--brand:#818cf8;--brand2:#232850;--ok:#4ade80;--okbg:#12301f;--bad:#f87171;--badbg:#3a1717;--warn:#fbbf24;--warnbg:#33290f;--shadow:0 1px 2px rgba(0,0,0,.3),0 6px 20px rgba(0,0,0,.25)}}
   *{box-sizing:border-box}
-  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
-  .wrap{max-width:820px;margin:0 auto;padding:20px 16px 60px}
-  h1{font-size:26px;margin:8px 0 4px}
-  .sub{color:var(--mute);margin:0 0 20px}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:16px}
-  .drop{border:2px dashed var(--line);border-radius:12px;padding:26px;text-align:center;cursor:pointer;color:var(--mute);transition:.15s}
-  .drop:hover,.drop.on{border-color:var(--brand);background:var(--brand2);color:var(--ink)}
-  textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--bg);color:var(--ink);font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
-  button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px 16px}
+  [hidden]{display:none!important}
+  html,body{height:100%;overflow:hidden}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+  .wrap{max-width:860px;height:100vh;height:100dvh;margin:0 auto;display:flex;flex-direction:column;padding:10px 14px;gap:8px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow)}
+  button{font:inherit;cursor:pointer;border-radius:11px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:9px 15px;transition:.12s}
+  button:hover:not(:disabled){border-color:var(--brand)}
   button.primary{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+  button.primary:hover:not(:disabled){filter:brightness(1.08)}
+  button.big{padding:13px 22px;font-size:17px;width:100%}
   button:disabled{opacity:.5;cursor:not-allowed}
-  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-  .opts label{display:flex;gap:6px;align-items:center;color:var(--mute);font-size:14px}
-  .msg{padding:10px 12px;border-radius:10px;font-size:14px;margin-top:12px;background:var(--warnbg);color:var(--warn)}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .msg{padding:9px 12px;border-radius:10px;font-size:14px;margin-top:10px;background:var(--warnbg);color:var(--warn)}
   .msg.ok{background:var(--okbg);color:var(--ok)}
-  .bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin:6px 0 16px}
-  .bar i{display:block;height:100%;background:var(--brand);transition:width .25s}
-  .meta{display:flex;justify-content:space-between;color:var(--mute);font-size:14px}
-  .q{font-size:19px;font-weight:600;margin:6px 0 16px;white-space:pre-line}
-  .opt{display:flex;gap:12px;width:100%;text-align:left;margin-bottom:10px;padding:12px 14px;align-items:flex-start}
+  .src{font-size:12px;color:var(--mute)}.src a{color:var(--brand)}
+  .spin{color:var(--mute);font-size:14px}
+  small.hint{color:var(--mute)}
+  pre{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:12.5px;overflow:auto;max-height:24vh}
+  details summary{cursor:pointer;color:var(--brand);font-weight:600}
+
+  /* ===== SETUP ===== */
+  #setup{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
+  .hero{display:flex;gap:12px;align-items:center;flex:none;padding:6px 2px}
+  .logo{width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,#6366f1,#8b5cf6);display:grid;place-items:center;font-size:26px;box-shadow:var(--shadow)}
+  h1{font-size:23px;margin:0;line-height:1.15}
+  .sub{margin:2px 0 0;font-size:13px;color:var(--mute)}
+  .scroll{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:2px 2px 8px}
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  @media(max-width:700px){.steps{grid-template-columns:1fr}}
+  .step{display:flex;flex-direction:column;gap:6px}
+  .step h3{margin:0;font-size:16px}.step p{margin:0;font-size:13.5px;color:var(--mute);flex:1}
+  .num{width:28px;height:28px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px}
+  .drop{border:2px dashed var(--line);border-radius:12px;padding:12px;text-align:center;cursor:pointer;color:var(--mute);transition:.15s;font-size:14px}
+  .drop:hover,.drop.on{border-color:var(--brand);background:var(--brand2);color:var(--ink)}
+  .opts{display:flex;gap:6px 16px;flex-wrap:wrap;margin:4px 0 12px}
+  .opts label{display:flex;gap:6px;align-items:center;color:var(--mute);font-size:14px;cursor:pointer}
+  textarea{width:100%;min-height:150px;border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--bg);color:var(--ink);font:13.5px/1.5 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
+
+  /* ===== QUIZ ===== */
+  #quiz{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+  .meta{display:flex;justify-content:space-between;color:var(--mute);font-size:14px;gap:8px}
+  .meta span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .meta #sc{font-weight:700;color:var(--brand);flex:none}
+  .bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin:6px 0 0}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,#6366f1,#8b5cf6);transition:width .25s}
+  .card.top{flex:none;padding:10px 14px}
+  #qcard{--fs:18px;flex:1;min-height:0;overflow:auto;padding:12px 14px}
+  .q{font-weight:600;white-space:pre-line}
+  #qcard .q{font-size:calc(var(--fs)*1.12);margin:0 0 .6em;line-height:1.35}
+  .opt{display:flex;gap:12px;width:100%;text-align:left;align-items:flex-start;border-radius:12px}
+  #qcard .opt{font-size:var(--fs);padding:.45em .7em;margin-bottom:.4em;line-height:1.3}
   .opt:hover:not(:disabled){border-color:var(--brand);background:var(--brand2)}
-  .opt .l{flex:none;width:28px;height:28px;border-radius:50%;background:var(--brand2);color:var(--brand);display:grid;place-items:center;font-weight:700;font-size:14px}
+  .opt .l{flex:none;width:1.6em;height:1.6em;border-radius:50%;background:var(--brand2);color:var(--brand);display:grid;place-items:center;font-weight:700;font-size:.8em}
   .opt.right{background:var(--okbg);border-color:var(--ok)}.opt.right .l{background:var(--ok);color:#fff}
   .opt.wrong{background:var(--badbg);border-color:var(--bad)}.opt.wrong .l{background:var(--bad);color:#fff}
   .opt:disabled{opacity:1;cursor:default}
-  .exp h3{margin:0 0 10px;font-size:17px}
-  .item{border-left:4px solid var(--line);padding:8px 12px;margin:10px 0;background:var(--bg);border-radius:0 10px 10px 0;font-size:15px}
-  .item.ok{border-color:var(--ok)}.item.bad{border-color:var(--bad)}
-  .item b{display:block;margin-bottom:2px}
-  .src{font-size:12px;color:var(--mute)}.src a{color:var(--brand)}
-  .spin{color:var(--mute);font-size:14px}
-  .big{font-size:52px;font-weight:800;color:var(--brand);margin:4px 0}
-  .rv{border-top:1px solid var(--line);padding:12px 0;font-size:15px}
-  small.hint{color:var(--mute)}
-  pre{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:13px;overflow:auto}
-  details summary{cursor:pointer;color:var(--brand);font-weight:600}
-  .cpbox{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px;margin:10px 0}
-  .cpbtn{display:inline-block;text-decoration:none;font:inherit;border:1px solid var(--line);border-radius:10px;padding:10px 16px;color:var(--ink);background:var(--card)}
-
-  /* ===== one-screen layout (no page scrolling) ===== */
-  [hidden]{display:none!important}
-  html,body{height:100%;overflow:hidden}
-  .wrap{height:100vh;height:100dvh;display:flex;flex-direction:column;padding:10px 14px;gap:8px}
-  .wrap:has(#quiz:not([hidden])) .hd,.wrap:has(#result:not([hidden])) .hd{display:none}
-  h1{font-size:22px;margin:0}.sub{margin:0 0 6px;font-size:13px}
-  .card{margin-bottom:0}
-  #setup,#quiz,#result{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
-  #setup>.card:first-child{flex:1;min-height:0;display:flex;flex-direction:column;padding:14px}
-  #setup textarea{flex:1;min-height:60px;resize:none}
-  #setup>.card:last-child{flex:none;padding:10px 14px}
-  #setup pre{max-height:26vh}
-  .drop{padding:12px}
-  .qcol{display:contents}
-  .card.top{flex:none;padding:10px 14px}.card.top .bar{margin:6px 0 0}
-  #qcard{--fs:18px;flex:1;min-height:0;overflow:auto;padding:12px 14px}
-  #qcard .q{font-size:calc(var(--fs)*1.12);margin:0 0 .6em;line-height:1.35}
-  #qcard .opt{font-size:var(--fs);padding:.45em .7em;margin-bottom:.4em;line-height:1.3}
-  #qcard .opt .l{width:1.6em;height:1.6em;font-size:.8em}
   #expc{flex:none;max-height:34%;overflow:auto;padding:10px 14px}
   #expc h3{font-size:15px;margin:0 0 6px}
   #expc .msg{margin:6px 0}
-  #nav{flex:none}#nav button{width:100%}
-  #result .big{font-size:38px;margin:0}
-  #result .card:last-child{flex:1;min-height:0;overflow:auto}
-  #result .card:first-child{flex:none;padding:12px}
+  .item{border-left:4px solid var(--line);padding:8px 12px;margin:8px 0;background:var(--bg);border-radius:0 10px 10px 0;font-size:14.5px}
+  .item.ok{border-color:var(--ok)}.item.bad{border-color:var(--bad)}
+  .item b{display:block;margin-bottom:2px}
+  #nav{flex:none;display:flex;gap:8px}#nav .primary{flex:1}
+  #fixbtn{background:var(--warnbg);color:var(--warn);border-color:transparent;font-weight:600}
+  /* fix-answer bottom sheet */
+  #scrim{position:fixed;inset:0;background:rgba(10,14,30,.45);z-index:19}
+  #fixp{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:860px;max-height:78vh;max-height:78dvh;overflow:auto;z-index:20;border-radius:18px 18px 0 0;padding:16px}
+  .fxg{display:grid;gap:8px;margin:12px 0}
+  .fx{display:flex;gap:10px;text-align:left;align-items:flex-start}
+  .fx .l{flex:none;width:26px;height:26px;border-radius:50%;background:var(--brand2);color:var(--brand);display:grid;place-items:center;font-weight:700;font-size:13px}
+  .fx.cur{border-color:var(--ok);background:var(--okbg)}.fx.cur .l{background:var(--ok);color:#fff}
+
+  /* ===== RESULT ===== */
+  #result{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+  .res{flex:none;display:flex;gap:18px;align-items:center;padding:14px 18px}
+  .ring{--p:0;flex:none;width:104px;height:104px;border-radius:50%;background:conic-gradient(var(--brand) calc(var(--p)*1%),var(--line) 0);display:grid;place-items:center}
+  .ring>div{width:80px;height:80px;border-radius:50%;background:var(--card);display:grid;place-items:center;text-align:center;line-height:1.1}
+  .ring b{font-size:28px;display:block}.ring span{font-size:12px;color:var(--mute)}
+  .res h2{margin:0 0 6px;font-size:20px}
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{font-size:13px;padding:3px 10px;border-radius:99px;background:var(--brand2);color:var(--brand);font-weight:600}
+  .chip.ok{background:var(--okbg);color:var(--ok)}.chip.bad{background:var(--badbg);color:var(--bad)}
+  .dlc{flex:none;padding:12px 16px;display:flex;flex-direction:column;gap:8px}
+  .dlc .row button{font-size:14px;padding:8px 12px}
+  .rvc{flex:1;min-height:0;overflow:auto;padding:12px 16px}
+  .tabs{display:flex;gap:6px;margin-bottom:6px;position:sticky;top:-12px;background:var(--card);padding:6px 0;z-index:2}
+  .tabs button{padding:6px 14px;font-size:14px;border-radius:99px}
+  .tabs button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+  .rv{border-top:1px solid var(--line);padding:10px 0;font-size:14.5px}
+  .rv .qq{font-weight:600;white-space:pre-line}
+  .rv .fixsel{display:flex;gap:6px;align-items:center;margin-top:6px;font-size:13px;color:var(--mute)}
+  .rv select{font:inherit;font-size:13px;max-width:100%;padding:4px 6px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+  .fxd{font-size:12px;color:var(--warn);background:var(--warnbg);padding:1px 8px;border-radius:99px;margin-left:6px}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="hd">
-  <h1>🧠 MCQ Quiz Maker</h1>
-  <p class="sub">Upload MCQs in <b>any messy format</b> → Claude AI finds the questions → quiz → right answer, and your question + a short prompt is copied so you can paste it into Gemini.</p>
-  </div>
 
   <!-- SETUP -->
   <div id="setup">
-    <div class="card">
-      <div class="drop" id="drop">📁 <b>Click or drag a file here</b><br><small>.txt, .csv or .json</small>
-        <input type="file" id="file" accept=".txt,.csv,.json,.md,text/*,application/json" hidden></div>
-      <p style="margin:14px 0 6px"><b>Or paste your questions:</b></p>
-      <textarea id="paste" placeholder="1. What is the capital of France?&#10;A) Berlin&#10;B) Paris&#10;C) Madrid&#10;D) Rome&#10;Answer: B"></textarea>
-      <div class="row" style="margin-top:12px">
-        <button class="primary" id="make">▶ Make Quiz</button>
-        <button id="sample">Load sample</button>
-        <button id="dl">⬇ Download sample file</button>
-      </div>
-      <div class="row opts" style="margin-top:14px">
-        <label><input type="checkbox" id="shQ"> Shuffle questions</label>
-        <label><input type="checkbox" id="shO"> Shuffle options</label>
-        <label><input type="checkbox" id="ai" checked> 🤖 Use AI to detect questions</label>
-        <label><input type="checkbox" id="cp" checked> 📋 Copy question + short prompt when I answer</label>
-        <label><input type="checkbox" id="net"> Show reasons here (AI / internet)</label>
-      </div>
-      <div id="aist" class="src" style="margin-top:10px"></div>
-      <div id="keybox" hidden style="margin-top:8px"><small class="hint">AI is not built in here. Paste your Anthropic API key to use AI (stays in this page only):</small>
-        <input id="key" type="password" placeholder="sk-ant-..." style="width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)"></div>
-      <div id="smsg"></div>
-    </div>
-    <div class="card">
-      <details><summary>How to write the file (formats allowed)</summary>
-<pre>MARKDOWN WITH ANSWER KEY (.txt / .md)  — read automatically
-## 1. Marketing 1 MCQ.pdf
-**1. Question?** [UGC NET 2025]   (or:  1. **Question?** [UGC NET 2025])
-(a) ...   (also "- (a) ..." bullets, or "(a) .. | (b) .. | (c) .. | (d) .." on one line)  (b) ...  (c) ...  (d) ...
-*Codes:* (a) A, B | (b) C, D   (also works)
-### Correct Answers
-1.(d), 2.(b), 3.(c) ...
+    <div class="hero"><div class="logo">🧠</div>
+      <div><h1>MCQ Quiz Maker</h1><p class="sub">Excel in → take the quiz → fix any wrong answer key → Excel out</p></div></div>
 
-TEXT (.txt)  — also with **Answer: (c)** lines and "**Source 1: name**" headings
+    <div class="scroll">
+      <div class="steps">
+        <div class="card step"><div class="num">1</div><h3>Get the blank Excel</h3>
+          <p>Download the template. It has the exact columns the app needs, plus 3 example rows.</p>
+          <button class="primary" id="tpl">⬇ Download blank Excel</button></div>
+        <div class="card step"><div class="num">2</div><h3>Fill your questions</h3>
+          <p>One question per row: <b>Question</b>, options <b>A–F</b>, and <b>Correct Answer</b> (just the letter, like B). Paste from anywhere, then save.</p></div>
+        <div class="card step"><div class="num">3</div><h3>Upload it</h3>
+          <div class="drop" id="drop">📁 <b>Click or drop your .xlsx here</b><br><small>.xlsx · also .csv / .json</small>
+            <input type="file" id="file" accept=".xlsx,.csv,.json,.txt,.md,text/*,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></div></div>
+      </div>
+
+      <div class="card">
+        <div id="smsg" style="margin:0 0 10px"></div>
+        <div class="opts">
+          <label><input type="checkbox" id="shQ"> Shuffle questions</label>
+          <label><input type="checkbox" id="shO"> Shuffle options</label>
+          <label><input type="checkbox" id="cp" checked> 📋 Copy question + prompt for Gemini when I answer</label>
+          <label><input type="checkbox" id="net"> Show reasons here (AI / internet)</label>
+        </div>
+        <button class="primary big" id="make">▶ Start Quiz</button>
+      </div>
+
+      <div class="card">
+        <details><summary>Advanced: paste messy text, use AI reader</summary>
+          <p style="margin:12px 0 6px"><b>Paste your questions</b> <small class="hint">(used instead of Excel when this box has text)</small></p>
+          <textarea id="paste" placeholder="1. What is the capital of France?&#10;A) Berlin&#10;B) Paris&#10;C) Madrid&#10;D) Rome&#10;Answer: B"></textarea>
+          <div class="row" style="margin-top:10px">
+            <button id="sample">Load sample</button>
+            <button id="dl">⬇ Sample .txt</button>
+            <button id="clrfix">Forget saved corrections</button>
+          </div>
+          <div class="opts" style="margin-top:12px"><label><input type="checkbox" id="ai" checked> 🤖 Use AI to detect questions in pasted text</label></div>
+          <div id="aist" class="src"></div>
+          <div id="keybox" hidden style="margin-top:8px"><small class="hint">AI is not built in here. Paste your Anthropic API key to use AI (stays in this page only):</small>
+            <input id="key" type="password" placeholder="sk-ant-..." style="width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)"></div>
+          <p style="margin:14px 0 6px"><b>Accepted text formats</b></p>
+<pre>TEXT (.txt)
 1. Question text?
 A) option one
 B) option two
 C) option three
 D) option four
 Answer: B
-Explanation: (optional) your own reason
+Explanation: (optional)
 
-CSV (.csv)  columns:
-question,A,B,C,D,answer,explanation
+CSV / Excel columns (row 1 = headers):
+Question | A | B | C | D | E | F | Correct Answer | Explanation | Topic
 
-JSON (.json)
+JSON
 [{"question":"...","options":["a","b","c","d"],"answer":"B","explanation":"optional"}]</pre>
-      <small class="hint">The answer can be a letter (B) or the full option text. With AI on, questions with no answer key get an AI-chosen answer (marked ⚠). Without AI, they are skipped.</small></details>
+        </details>
+      </div>
     </div>
   </div>
 
@@ -143,8 +176,10 @@ JSON (.json)
       <div id="ops"></div>
     </div>
     <div class="card exp" id="expc" hidden></div>
-    <div class="row" id="nav" hidden><button class="primary" id="next">Next →</button></div>
+    <div id="nav" hidden><button id="fixbtn">✏ Answer key wrong?</button><button class="primary" id="next">Next →</button></div>
   </div>
+  <div id="scrim" hidden></div>
+  <div class="card" id="fixp" hidden></div>
 
   <!-- RESULT -->
   <div id="result" hidden></div>
@@ -153,8 +188,8 @@ JSON (.json)
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const L = 'ABCDEFGH';
-let Q = [], idx = 0, score = 0, answers = [], wcache = {}, ecache = {};
+const L = 'ABCDEFGHIJKL';
+let Q = [], idx = 0, score = 0, answers = [], wcache = {}, ecache = {}, pendingGood = null, rvFilter = 'all';
 
 /* ================= AI LAYER =================
    1) Inside Claude (published page): uses the built-in "sample" capability. No key needed.
@@ -284,6 +319,177 @@ function getExplain(q){
   return ecache[key];
 }
 
+/* ================= EXCEL (.xlsx) WRITER / READER — no libraries needed ================= */
+const CRCT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=b=>{let c=~0;for(let i=0;i<b.length;i++)c=CRCT[(c^b[i])&255]^(c>>>8);return ~c>>>0};
+function zipStore(files){
+  const enc=new TextEncoder(), parts=[], central=[]; let off=0;
+  for(const f of files){
+    const nm=enc.encode(f.name), data=enc.encode(f.text), crc=crc32(data), sz=data.length;
+    const lh=new DataView(new ArrayBuffer(30));
+    lh.setUint32(0,0x04034b50,true); lh.setUint16(4,20,true); lh.setUint16(6,0x0800,true); lh.setUint16(12,0x21,true);
+    lh.setUint32(14,crc,true); lh.setUint32(18,sz,true); lh.setUint32(22,sz,true); lh.setUint16(26,nm.length,true);
+    parts.push(new Uint8Array(lh.buffer),nm,data);
+    const ch=new DataView(new ArrayBuffer(46));
+    ch.setUint32(0,0x02014b50,true); ch.setUint16(4,20,true); ch.setUint16(6,20,true); ch.setUint16(8,0x0800,true); ch.setUint16(14,0x21,true);
+    ch.setUint32(16,crc,true); ch.setUint32(20,sz,true); ch.setUint32(24,sz,true); ch.setUint16(28,nm.length,true); ch.setUint32(42,off,true);
+    central.push(new Uint8Array(ch.buffer),nm);
+    off+=30+nm.length+sz;
+  }
+  let cs=0; for(const c of central) cs+=c.length;
+  const end=new DataView(new ArrayBuffer(22));
+  end.setUint32(0,0x06054b50,true); end.setUint16(8,files.length,true); end.setUint16(10,files.length,true); end.setUint32(12,cs,true); end.setUint32(16,off,true);
+  return new Blob([...parts,...central,new Uint8Array(end.buffer)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+function colName(i){let s='';i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s}
+const xe=s=>String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function sheetXml(rows,widths,freeze){
+  let x='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0">'
+    +(freeze?'<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>':'')+'</sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>';
+  if(widths) x+='<cols>'+widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')+'</cols>';
+  x+='<sheetData>';
+  rows.forEach((r,ri)=>{
+    x+=`<row r="${ri+1}">`;
+    r.forEach((v,ci)=>{
+      if(v===''||v==null) return;
+      const ref=colName(ci)+(ri+1), st=(freeze&&ri===0)||(!freeze&&ri===0)?1:2;
+      x+= typeof v==='number' ? `<c r="${ref}" s="${st}"><v>${v}</v></c>` : `<c r="${ref}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${xe(v)}</t></is></c>`;
+    });
+    x+='</row>';
+  });
+  return x+'</sheetData></worksheet>';
+}
+function buildXlsx(sheets){ // sheets: [{name, rows, widths, freeze}]
+  const NS='http://schemas.openxmlformats.org/spreadsheetml/2006/main', RS='http://schemas.openxmlformats.org/officeDocument/2006/relationships', H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  const names=sheets.map((s,i)=>xe(s.name.replace(/[\[\]:*?\/\\]/g,' ').slice(0,31)||('Sheet'+(i+1))));
+  const files=[
+    {name:'[Content_Types].xml',text:H+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
+      +sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')+'</Types>'},
+    {name:'_rels/.rels',text:H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'},
+    {name:'xl/workbook.xml',text:H+`<workbook xmlns="${NS}" xmlns:r="${RS}"><sheets>`+names.map((n,i)=>`<sheet name="${n}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')+'</sheets></workbook>'},
+    {name:'xl/_rels/workbook.xml.rels',text:H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+      +sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${RS}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')
+      +`<Relationship Id="rId${sheets.length+1}" Type="${RS}/styles" Target="styles.xml"/></Relationships>`},
+    {name:'xl/styles.xml',text:H+`<styleSheet xmlns="${NS}"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF4F46E5"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf></cellXfs></styleSheet>`},
+    ...sheets.map((s,i)=>({name:`xl/worksheets/sheet${i+1}.xml`,text:sheetXml(s.rows,s.widths,s.freeze!==false)}))
+  ];
+  return zipStore(files);
+}
+async function inflateRaw(u8){
+  const s=new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  return new Uint8Array(await new Response(s).arrayBuffer());
+}
+async function unzip(buf){
+  const u8=new Uint8Array(buf), dv=new DataView(buf); let e=-1;
+  for(let i=u8.length-22;i>=Math.max(0,u8.length-65557);i--){ if(dv.getUint32(i,true)===0x06054b50){e=i;break} }
+  if(e<0) throw new Error('This is not a valid .xlsx file');
+  const n=dv.getUint16(e+10,true); let p=dv.getUint32(e+16,true); const files={}, dec=new TextDecoder();
+  for(let k=0;k<n;k++){
+    if(dv.getUint32(p,true)!==0x02014b50) break;
+    const method=dv.getUint16(p+10,true), csz=dv.getUint32(p+20,true), nl=dv.getUint16(p+28,true), el=dv.getUint16(p+30,true), cl=dv.getUint16(p+32,true), lo=dv.getUint32(p+42,true);
+    files[dec.decode(u8.subarray(p+46,p+46+nl))]={method,csz,lo};
+    p+=46+nl+el+cl;
+  }
+  return {names:Object.keys(files), async get(name){
+    const f=files[name]; if(!f) return null;
+    const nl=dv.getUint16(f.lo+26,true), el=dv.getUint16(f.lo+28,true), st=f.lo+30+nl+el, raw=u8.subarray(st,st+f.csz);
+    return dec.decode(f.method===0?raw:await inflateRaw(raw));
+  }};
+}
+async function readXlsx(buf){
+  const z=await unzip(buf), P=s=>new DOMParser().parseFromString(s,'application/xml'), ns=(d,t)=>[...d.getElementsByTagNameNS('*',t)];
+  let sst=[]; const ss=await z.get('xl/sharedStrings.xml');
+  if(ss) sst=ns(P(ss),'si').map(si=>ns(si,'t').map(t=>t.textContent).join(''));
+  let path='xl/worksheets/sheet1.xml';
+  try{
+    const wb=P(await z.get('xl/workbook.xml')), sh=ns(wb,'sheet')[0];
+    const rid=sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id');
+    const rel=ns(P(await z.get('xl/_rels/workbook.xml.rels')),'Relationship').find(r=>r.getAttribute('Id')===rid);
+    if(rel){ const t=rel.getAttribute('Target'); path=t.startsWith('/')?t.slice(1):'xl/'+t; }
+  }catch(e){}
+  if(!z.names.includes(path)) path=z.names.find(n=>/^xl\/worksheets\/sheet\d+\.xml$/.test(n));
+  if(!path) throw new Error('No sheet found in this file');
+  const d=P(await z.get(path)), rows=[]; let rc=0;
+  for(const rEl of ns(d,'row')){
+    const rn=rEl.getAttribute('r')?+rEl.getAttribute('r')-1:rc; rc=rn+1; const row=[]; let cc=0;
+    for(const c of ns(rEl,'c')){
+      const ref=c.getAttribute('r'); let ci=cc;
+      if(ref){ const m=ref.match(/^([A-Z]+)/); ci=0; for(const ch of m[1]) ci=ci*26+ch.charCodeAt(0)-64; ci--; }
+      cc=ci+1;
+      const t=c.getAttribute('t'); let v='';
+      if(t==='inlineStr') v=ns(c,'t').map(x=>x.textContent).join('');
+      else{ const ve=ns(c,'v')[0]; if(ve){ v=ve.textContent; if(t==='s') v=sst[+v]==null?'':sst[+v]; else if(t==='b') v=v==='1'?'TRUE':'FALSE'; } }
+      row[ci]=v;
+    }
+    rows[rn]=row;
+  }
+  return Array.from(rows,r=>r?Array.from(r,x=>x==null?'':x):[]);
+}
+function dlBlob(blob,name){
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+}
+
+/* ---- blank template ---- */
+function downloadTemplate(){
+  const head=['No','Question','A','B','C','D','E','F','Correct Answer','Explanation','Topic'];
+  const rows=[head,
+    [1,'What is the capital of France?','Berlin','Paris','Madrid','Rome','','','B','Paris has been the capital of France for centuries.','Geography'],
+    [2,'Which planet is known as the Red Planet?','Venus','Jupiter','Mars','Saturn','','','C','Mars looks red because of iron oxide (rust) on its surface.','Science'],
+    [3,'Arrange the steps of making a contract: A. Offer  B. Acceptance  C. Agreement  D. Contract','A, B, C, D','B, A, C, D','A, C, B, D','D, C, B, A','','','A','','Law']];
+  const how=[['How to fill this template'],
+    ['1. Sheet "Questions": keep row 1 (the headers) as it is. Delete the 3 example rows when you add your own.'],
+    ['2. Put each question in column B. For passages / statements / List I – List II, write everything inside the same cell (Alt+Enter makes a new line).'],
+    ['3. Put the answer choices in columns A–F (up to 6; leave unused ones empty). Do not type the letters (A, B..) inside the options.'],
+    ['4. "Correct Answer" = just the letter of the right option (A, B, C, D, E or F).'],
+    ['5. Explanation and Topic are optional. No / row numbers are optional too.'],
+    ['6. Save as .xlsx and upload it in the app.'],
+    ['Tip: if you find a wrong answer key while solving, fix it inside the quiz (✏ button). At the end, download the corrected Excel — it can be uploaded again.']];
+  dlBlob(buildXlsx([
+    {name:'Questions',rows,widths:[6,60,22,22,22,22,18,18,16,40,16]},
+    {name:'How to fill',rows:how,widths:[120],freeze:false}]),'MCQ_Quiz_Template.xlsx');
+}
+
+/* ================= READ ROWS (Excel / CSV) -> questions ================= */
+function rowsToQuestions(rows){
+  const cell=(r,i)=>i<0||i==null?'':String(r[i]==null?'':r[i]).trim();
+  const hi=rows.findIndex((r,i)=>i<12 && r.some(c=>/^question/i.test(String(c||'').trim())) && r.some(c=>/^(?:option\s*)?a$/i.test(String(c||'').trim())));
+  const out=[];
+  if(hi>=0){
+    const oc=[]; let qc=-1,ac=-1,ec=-1,sc=-1;
+    rows[hi].map(c=>String(c||'').trim()).forEach((t,i)=>{
+      let m;
+      if(/^question/i.test(t)&&qc<0) qc=i;
+      else if((m=t.match(/^(?:option\s*)?([A-La-l])$/i))) oc[L.indexOf(m[1].toUpperCase())]=i;
+      else if(/^(correct|right|answer|ans)/i.test(t)&&!/your/i.test(t)&&ac<0) ac=i;
+      else if(/^(explanation|reason)/i.test(t)&&ec<0) ec=i;
+      else if(/^(topic|subject|section)/i.test(t)&&sc<0) sc=i;
+    });
+    for(let ri=hi+1;ri<rows.length;ri++){
+      const r=rows[ri]; if(!r.some(c=>String(c||'').trim())) continue;
+      const opts=[], li={};
+      for(let k=0;k<oc.length;k++){ if(oc[k]==null) continue; const v=cell(r,oc[k]); if(v){ li[L[k]]=opts.length; opts.push(v); } }
+      const a=cell(r,ac); let letter='', m, ans='';
+      if((m=a.match(/^\(?\s*([A-La-l])\s*\)?\.?$/))||(m=a.match(/^\(?([A-La-l])[\).:]\s+/))) letter=m[1].toUpperCase();
+      if(letter && li[letter]!=null) ans=L[li[letter]];
+      else if(!letter){
+        const k=opts.findIndex(o=>o.toLowerCase()===a.toLowerCase());
+        if(a && k>=0) ans=L[k]; else if(/^\d+$/.test(a)&&+a>=1&&+a<=opts.length) ans=L[+a-1];
+      }
+      out.push({question:cell(r,qc),options:opts,answer:ans,answerText:'',explanation:cell(r,ec),sec:cell(r,sc),row:ri+1,guessed:false});
+    }
+    return out;
+  }
+  // no header row: old positional format  question,A,B,C,D,answer,explanation
+  rows.forEach((r,ri)=>{
+    const c=r.map(x=>String(x==null?'':x).trim()), n=c.length; if(n<3) return;
+    const hasExp=n>=6&&/^[A-Ha-h]$/.test(c[n-2]);
+    const ans=hasExp?c[n-2]:c[n-1], exp=hasExp?c[n-1]:'';
+    out.push({question:c[0],options:c.slice(1,hasExp?n-2:n-1).filter(Boolean),answer:ans,answerText:ans,explanation:exp,row:ri+1});
+  });
+  return out;
+}
+
 /* ================= FREE SMART READER (no AI) ================= */
 function parseText(text){
   const noise = [/^_{3,}$/, /^questions?\s*\d+/i, /^\(questions?\b.*\)$/i, /^\(note:/i, /^here (is|are)\b/i, /[\u{1F300}-\u{1FAFF}]/u, /^\((?:UGC|NET|CBSE|SSC|IBPS|RBI|JRF)\b.*\)$/i, /^codes?\s*:?$/i];
@@ -291,7 +497,6 @@ function parseText(text){
   const parenStyle = (text.match(/^\s*\(\s*[a-dA-D]\s*\)\s+\S/gm)||[]).length >= 3;
   const out=[]; let cur=null, lastN=0, secName='';
   const shortSec=h=>h.replace(/\.pdf/i,'').replace(/\s*MCQ\b/i,'').replace(/\s*\(.*$/,'').trim();
-  // put List I / List II items and Statement II / Reason (R) on their own lines
   const fmtQ=q=>q.replace(/^(List\s*(?:I|II)[^:]*:)[ \t]*(.*)$/gim,(_,a,b)=>a+(b?'\n'+b.replace(/,\s*(?=[A-E1-9]\.\s)/g,'\n'):'')).replace(/[ \t]+(?=(?:Statement II|Reason \(R\)):)/g,'\n');
   const reQ=/^(?:q(?:uestion)?\s*)?(\d+)\s*[\.\):\-]\s*(.+)/i;
   const reO = parenStyle ? /^\(\s*([A-Ha-h])\s*\)\s*(.+)/ : /^\(?([A-Ha-h])[\)\.\:]\s+(.+)/;
@@ -317,7 +522,7 @@ function parseText(text){
   }
   push(); return out;
 }
-function parseCSV(text){
+function csvRows(text){
   const rows=[]; let row=[], f='', q=false;
   for(let i=0;i<text.length;i++){
     const c=text[i];
@@ -328,36 +533,33 @@ function parseCSV(text){
     else f+=c;
   }
   row.push(f); if(row.some(x=>x.trim())) rows.push(row);
-  if(rows.length && /^question/i.test(rows[0][0].trim())) rows.shift();
-  return rows.map(r=>{
-    const c=r.map(x=>x.trim()), n=c.length;
-    const hasExp = n>=6 && /^[A-Ha-h]$/.test(c[n-2]);
-    const ans = hasExp?c[n-2]:c[n-1], exp = hasExp?c[n-1]:'';
-    return {question:c[0], options:c.slice(1,hasExp?n-2:n-1).filter(Boolean), answer:ans, answerText:ans, explanation:exp};
-  });
+  return rows;
 }
+function parseCSV(text){ return rowsToQuestions(csvRows(text.replace(/^﻿/,''))); }
 function parseJSON(text){
   let d=JSON.parse(text); if(!Array.isArray(d)) d=d.questions||d.items||[];
   return d.map(o=>({question:o.question||o.q||'', options:o.options||o.choices||o.answers||[],
     answer:o.answer!==undefined?o.answer:(o.correct!==undefined?o.correct:o.correctAnswer), answerText:'', explanation:o.explanation||o.reason||'', guessed:!!o.guessed}));
 }
 function finalize(raw){
-  const good=[]; let skipped=0;
-  for(const r of raw){
+  const good=[], skipList=[]; let skipped=0;
+  raw.forEach((r,n)=>{
     const opts=(r.options||[]).map(x=>String(x).trim()).filter(Boolean);
     let a=r.answer, ci=-1;
     if(typeof a==='number') ci = a>=opts.length ? a-1 : a;
     else if(typeof a==='string'){
       const s=a.trim();
-      if(/^[A-Ha-h]$/.test(s)) ci=L.indexOf(s.toUpperCase());
+      if(/^[A-La-l]$/.test(s)) ci=L.indexOf(s.toUpperCase());
       else if(/^\d+$/.test(s)) ci=parseInt(s)-1;
       else ci=opts.findIndex(o=>o.toLowerCase()===s.toLowerCase());
       if(ci<0 && r.answerText) ci=opts.findIndex(o=>o.toLowerCase()===r.answerText.trim().toLowerCase());
     }
-    if(!r.question || opts.length<2 || ci<0 || ci>=opts.length){ skipped++; continue; }
+    if(!r.question || opts.length<2 || ci<0 || ci>=opts.length){
+      skipped++; skipList.push(`row ${r.row||('#'+(n+1))} (${!r.question?'no question':opts.length<2?'fewer than 2 options':'no valid correct answer'})`); return;
+    }
     good.push({question:String(r.question).trim(), options:opts, correct:ci, explanation:(r.explanation||'').trim(), guessed:!!r.guessed, sec:r.sec||'', tag:r.tag||''});
-  }
-  return {good, skipped};
+  });
+  return {good, skipped, skipList};
 }
 function parseAny(name,text){
   const n=(name||'').toLowerCase(), t=text.trim();
@@ -367,8 +569,6 @@ function parseAny(name,text){
 }
 
 /* ================= MARKDOWN + ANSWER-KEY READER ================= */
-/* For files like: "## 1. Marketing 1 MCQ.pdf", "**1. Question** [UGC NET 2025]", "(a) option",
-   "*Codes:* (a) .. | (b) ..", and "### Correct Answers" with "1.(d), 2.(b), ..." */
 function isMD(t){ return /^\s*\*\*\s*\d+\.\s/m.test(t) || /^\s*\d+\.\s+\*\*\S/m.test(t); }
 function parseMD(text){
   const tagRe=/\[([^\]]*(?:UGC|NET|JRF)[^\]]*)\]/i;
@@ -385,18 +585,17 @@ function parseMD(text){
     cur=null;
   };
   const handle=line=>{
-    let s=line.replace(/\*+/g,'').replace(/^[-\u2022]\s+/,'').trim();
+    let s=line.replace(/\*+/g,'').replace(/^[-•]\s+/,'').trim();
     const tg=s.match(tagRe); if(tg){ cur.tag=cur.tag||tg[1].trim(); s=s.replace(tagRe,'').trim(); }
     if(!s) return;
     let m;
-    // "(a) x | (b) y | (c) z" -> separate options
     const addOpts=str=>{ for(const part of str.split(/\s*\|\s*(?=\(\s*[a-h]\s*\))/i)){ const o=part.trim().match(/^\(\s*([a-h])\s*\)\s*(.+)$/i); if(o) cur.options.push(o[2].trim()); } };
     if((m=s.match(/^Codes?\s*(?:\([^)]*\))?\s*:\s*(.*)$/i))){ addOpts(m[1]); return; }
     if(/^\(\s*[a-h]\s*\)\s*\S/i.test(s)){ addOpts(s); return; }
     if(cur.options.length){ cur.options[cur.options.length-1]+=' '+s; return; }
     if(/^List\s*(I|II)\b/i.test(s)) s=s.replace(/^(List[^:]*:)\s*/,'$1\n').replace(/\s*\|\s*/g,'\n').replace(/,\s*(?=[A-E1-9]\.\s)/g,'\n');
-    else s=s.replace(/\s*\|\s*(?=[A-E]\.\s)/g,'\n');            // "A. .. | B. .." items on one line
-    s=s.replace(/\s+(?=(?:Statement II|Reason \(R\)):)/,'\n');       // Statement II / Reason (R) on a new line
+    else s=s.replace(/\s*\|\s*(?=[A-E]\.\s)/g,'\n');
+    s=s.replace(/\s+(?=(?:Statement II|Reason \(R\)):)/,'\n');
     cur.stem.push(s);
   };
   for(const raw of lines){
@@ -404,7 +603,7 @@ function parseMD(text){
     if((m=ln.match(/^##\s+(.+)/))){ flush(); sec={name:short(m[1]),qs:[],key:{}}; secs.push(sec); mode='q'; pass=null; continue; }
     if(/^###\s*Correct Answers/i.test(ln)){ flush(); mode='key'; continue; }
     if((m=ln.match(/^#+\s*\**\s*Case[- ]Based Questions?.*?(\d+)\s*(?:to|-|–|—)\s*(\d+)/i))){ flush(); pass={from:+m[1],to:+m[2],text:[]}; continue; }
-    if(/^#/.test(ln)||/^-{3,}$/.test(ln)||/^[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/u.test(ln)) continue;
+    if(/^#/.test(ln)||/^-{3,}$/.test(ln)||/^[\u{1F300}-\u{1FAFF}☀-➿]/u.test(ln)) continue;
     if(mode==='key'){ for(const k of ln.matchAll(/(\d+)\s*\.\s*\(\s*([a-h])\s*\)/gi)) sec.key[+k[1]]=k[2].toUpperCase(); continue; }
     if((m=ln.match(/^\**\s*Passage for Questions?\s*(\d+)\s*(?:to|-|–)\s*(\d+)/i))){ flush(); pass={from:+m[1],to:+m[2],text:[]}; continue; }
     if((m=ln.match(/^\*\*\s*(\d+)\.\s*(.*)$/))||(m=ln.match(/^(\d+)\.\s+(\*\*.*)$/))){ flush(); cur={n:+m[1],stem:[],options:[],tag:''}; handle(m[2]); continue; }
@@ -420,7 +619,7 @@ function parseMD(text){
     const r={question:q.question,options:q.options,answer:a,answerText:'',explanation:'',guessed:false,sec:s.name,tag:q.tag};
     out.push(r); if(a) known.set(kk(r),a);
   }
-  for(const r of out) if(!r.answer && known.has(kk(r))) r.answer=known.get(kk(r)); // same question answered in another section
+  for(const r of out) if(!r.answer && known.has(kk(r))) r.answer=known.get(kk(r));
   return out;
 }
 async function aiFill(items,onProgress){
@@ -432,7 +631,7 @@ async function aiFill(items,onProgress){
       +batch.map((r,k)=>`Q${k}: ${r.question}\n`+r.options.map((o,j)=>`${L[j]}) ${o}`).join('\n')).join('\n\n');
     for(let t=0;t<2;t++){
       try{ const arr=pickJSON(await aiText(p,'default'),'[',']');
-        for(const a of arr){ const r=batch[a.i]; if(r&&/^[A-Ha-h]$/.test(String(a.answer||''))){ r.answer=String(a.answer).toUpperCase(); r.guessed=true; } }
+        for(const a of arr){ const r=batch[a.i]; if(r&&/^[A-La-l]$/.test(String(a.answer||''))){ r.answer=String(a.answer).toUpperCase(); r.guessed=true; } }
         break;
       }catch(e){ if(e&&e.code==='not_granted') break; }
     }
@@ -460,13 +659,35 @@ function fit(){
 }
 window.addEventListener('resize',fit);
 
+/* ================= SAVED ANSWER-KEY CORRECTIONS ================= */
+const FKEY='mcq_key_fixes_v1';
+const nz=s=>String(s).toLowerCase().replace(/\W+/g,'');
+function qhash(q){ const s=nz(q.question)+'|'+q.options.map(nz).sort().join('|'); let h=5381; for(let i=0;i<s.length;i++) h=((h<<5)+h+s.charCodeAt(i))|0; return String(h>>>0)+':'+s.length; }
+const loadFixes=()=>{ try{ return JSON.parse(localStorage.getItem(FKEY)||'{}') }catch(e){ return {} } };
+function saveFix(q){
+  try{
+    const f=loadFixes(), h=qhash(q);
+    if(q.fixed) f[h]={from:q.options[q.orig],to:q.options[q.correct]}; else delete f[h];
+    localStorage.setItem(FKEY,JSON.stringify(f));
+  }catch(e){}
+}
+function applyFix(n,newIdx){ // change the correct answer of answer #n, recompute score
+  const a=answers[n], q=a.q; if(!a||q.correct===newIdx) return;
+  if(q.orig===undefined) q.orig=q.correct;
+  q.correct=newIdx; q.fixed=q.correct!==q.orig; q.guessed=false;
+  a.ok=a.chosen===q.correct; score=answers.filter(x=>x&&x.ok).length;
+  saveFix(q);
+}
+
 /* ================= QUIZ ================= */
 function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]} return a }
 function startQuiz(list){
   Q=list.map(q=>({...q, options:[...q.options]}));
-  if($('#shO').checked) Q.forEach(q=>{ const c=q.options[q.correct]; shuffle(q.options); q.correct=q.options.indexOf(c) });
+  const fx=loadFixes();
+  Q.forEach(q=>{ const f=fx[qhash(q)]; if(f && !q.fixed && q.options[q.correct]===f.from){ const k=q.options.indexOf(f.to); if(k>=0){ q.orig=q.correct; q.correct=k; q.fixed=true; q.guessed=false; } } });
+  if($('#shO').checked) Q.forEach(q=>{ const c=q.options[q.correct], o=q.orig!==undefined?q.options[q.orig]:null; shuffle(q.options); q.correct=q.options.indexOf(c); if(o!==null) q.orig=q.options.indexOf(o); });
   if($('#shQ').checked) shuffle(Q);
-  idx=0; score=0; answers=[];
+  idx=0; score=0; answers=[]; rvFilter='all';
   $('#setup').hidden=true; $('#result').hidden=true; $('#quiz').hidden=false; show();
 }
 function show(){
@@ -475,37 +696,41 @@ function show(){
   $('#pb').style.width=(idx/Q.length*100)+'%'; $('#qt').textContent=q.question;
   $('#ops').innerHTML=q.options.map((o,i)=>`<button class="opt" data-i="${i}"><span class="l">${L[i]}</span><span>${esc(o)}</span></button>`).join('');
   $('#ops').querySelectorAll('.opt').forEach(b=>b.onclick=()=>pick(+b.dataset.i));
-  $('#expc').hidden=true; $('#nav').hidden=true;
+  $('#expc').hidden=true; $('#nav').hidden=true; closeFix();
   fit();
   $('#next').textContent = idx===Q.length-1 ? 'See result ✓' : 'Next →';
-  if($('#net').checked){ const my=idx; getExplain(q).then(()=>{ if(Q[my+1]) getExplain(Q[my+1]); }); } // get reasons ready early
+  if($('#net').checked){ const my=idx; getExplain(q).then(()=>{ if(Q[my+1]) getExplain(Q[my+1]); }); }
+}
+const headHTML=(q,a)=>`<div id="hd0"><h3>${a.ok?'✅ Correct! Well done.':'❌ Not correct.'} Right answer: ${L[q.correct]}) ${esc(q.options[q.correct])}</h3>`
+  +(q.fixed?`<div class="msg ok">✏ You corrected this answer key (file said ${L[q.orig]}). Your score already uses your correction.</div>`:'')
+  +(q.guessed?`<div class="msg">⚠ Your file had no answer key. Claude AI chose this answer — please double-check it. Use “✏ Answer key wrong?” to change it.</div>`:'')+`</div>`;
+function markOptions(){
+  const q=Q[idx], a=answers[idx]; if(!a) return;
+  [...$('#ops').children].forEach((b,k)=>{ b.classList.remove('right','wrong'); if(k===q.correct) b.classList.add('right'); else if(k===a.chosen) b.classList.add('wrong'); });
+  $('#sc').textContent=`Score: ${score}`;
+  const h=$('#hd0'); if(h) h.outerHTML=headHTML(q,a);
 }
 async function pick(i){
-  const q=Q[idx], my=idx, ok=i===q.correct; if(ok) score++;
+  const q=Q[idx], my=idx;
+  answers[my]={q, chosen:i, ok:i===q.correct}; score=answers.filter(x=>x&&x.ok).length;
   const promptText = $('#cp').checked ? buildPrompt(q,i) : ''; const copied = promptText ? copyText(promptText) : null;
-  answers.push({q, chosen:i, ok}); $('#sc').textContent=`Score: ${score}`;
-  [...$('#ops').children].forEach((b,k)=>{ b.disabled=true; if(k===q.correct) b.classList.add('right'); else if(k===i) b.classList.add('wrong'); });
-  $('#nav').hidden=false;
+  [...$('#ops').children].forEach(b=>b.disabled=true); markOptions();
   const box=$('#expc'); box.hidden=false; $('#nav').hidden=false;
-  const head = `<h3>${ok?'✅ Correct! Well done.':'❌ Not correct.'} Right answer: ${L[q.correct]}) ${esc(q.options[q.correct])}</h3>`
-    + (q.guessed?`<div class="msg">⚠ Your file had no answer key. Claude AI chose this answer — please double-check it.</div>`:'');
+  const head=()=>headHTML(q,answers[my]);
   fit();
   if(promptText){
-    const showCopy = async()=>{
-      const okc = await copied;
-      box.innerHTML = head
-        + (q.explanation?`<div class="item ok"><b>Reason from your file</b>${esc(q.explanation)}</div>`:'')
-        + `<div class="row"><span class="${okc?'':'msg'}" style="font-size:14px;flex:1">${okc?'📋 Copied — paste it into Gemini.':'⚠ Could not copy automatically.'}</span><button id="cpAgain">📋 Copy again</button></div>`;
-      fit();
-      $('#cpAgain').onclick=async e=>{ const b=e.currentTarget; b.textContent=(await copyText(promptText))?'✓ Copied':'Copy failed'; setTimeout(()=>b.textContent='📋 Copy again',1500); };
-    };
-    await showCopy();
+    const okc = await copied;
+    box.innerHTML = head()
+      + (q.explanation?`<div class="item ok"><b>Reason from your file</b>${esc(q.explanation)}</div>`:'')
+      + `<div class="row"><span class="${okc?'':'msg'}" style="font-size:14px;flex:1">${okc?'📋 Copied — paste it into Gemini.':'⚠ Could not copy automatically.'}</span><button id="cpAgain">📋 Copy again</button></div>`;
+    fit();
+    $('#cpAgain').onclick=async e=>{ const b=e.currentTarget; b.textContent=(await copyText(buildPrompt(q,i)))?'✓ Copied':'Copy failed'; setTimeout(()=>b.textContent='📋 Copy again',1500); };
     if(!$('#net').checked) return;
   }
-  if(!$('#net').checked){ box.innerHTML=head+(q.explanation?`<div class="item ok"><b>Reason</b>${esc(q.explanation)}</div>`:''); return; }
-  if(promptText) box.insertAdjacentHTML('beforeend','<div class="spin" id="spn">🔎 Finding easy reasons…</div>'); else box.innerHTML=head+'<div class="spin">🔎 Finding easy reasons…</div>';
+  if(!$('#net').checked){ box.innerHTML=head()+(q.explanation?`<div class="item ok"><b>Reason</b>${esc(q.explanation)}</div>`:''); return; }
+  if(promptText) box.insertAdjacentHTML('beforeend','<div class="spin" id="spn">🔎 Finding easy reasons…</div>'); else box.innerHTML=head()+'<div class="spin">🔎 Finding easy reasons…</div>';
   const info=await getExplain(q); if(my!==idx) return;
-  let h=head;
+  let h=head(); const hl=h.length;
   if(info.ai){
     const a=info.ai, w=a.wrong||{};
     h+=`<div class="item ok"><b>✔ Why ${L[q.correct]}) “${esc(q.options[q.correct])}” is right</b>${esc(q.explanation?q.explanation+' ':'')}${esc(a.correct||'')}</div>`;
@@ -520,44 +745,115 @@ async function pick(i){
       h+=`<div class="item bad"><b>✘ Why ${L[k]}) “${esc(o)}” is wrong${k===i?' (you chose this)':''}</b>This option does not answer the question. The correct answer is “${esc(q.options[q.correct])}”. `
         +(w?`<br><i>What it really means:</i> ${esc(easy(w.text))} <div class="src">Source: <a href="${esc(w.url)}" target="_blank" rel="noopener">Wikipedia – ${esc(w.title)}</a></div>`:'')+`</div>`; });
     if(info.err) h+=`<div class="msg">${esc(info.err)}</div>`;
-    else if(!aiReady()) h+=`<div class="src">Tip: turn on AI (see top of page) for better, easier reasons.</div>`;
+    else if(!aiReady()) h+=`<div class="src">Tip: turn on AI (see the Advanced box on the first page) for better, easier reasons.</div>`;
   }
-  if(promptText){ const sp=$('#spn'); if(sp) sp.remove(); box.insertAdjacentHTML('beforeend', h.slice(head.length)); } else box.innerHTML=h;
+  if(promptText){ const sp=$('#spn'); if(sp) sp.remove(); box.insertAdjacentHTML('beforeend', h.slice(hl)); } else box.innerHTML=h;
   fit();
 }
+
+/* ---- fix a wrong answer key (during the quiz) ---- */
+function closeFix(){ $('#fixp').hidden=true; $('#scrim').hidden=true; }
+function renderFix(note){
+  const q=Q[idx], p=$('#fixp');
+  p.innerHTML=`<div class="row" style="justify-content:space-between"><b>✏ Which option is really correct?</b><button id="fxdone" class="primary">Done</button></div>
+    <small class="hint">Tap the right option. The quiz saves it, fixes your score at once, and puts it in your Excel download.${q.fixed?` (File said ${L[q.orig]}.)`:''}</small>
+    <div class="fxg">${q.options.map((o,i)=>`<button class="fx${i===q.correct?' cur':''}" data-i="${i}"><span class="l">${L[i]}</span><span>${esc(o)}</span></button>`).join('')}</div>
+    ${note?`<div class="msg ok">${note}</div>`:''}`;
+  p.querySelectorAll('.fx').forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.i; if(i===q.correct) return;
+    applyFix(idx,i); markOptions();
+    renderFix(`Saved ✔ Correct answer is now ${L[q.correct]}. Score updated to ${score}.`);
+  });
+  $('#fxdone').onclick=closeFix;
+}
+$('#fixbtn').onclick=()=>{ if(!answers[idx]) return; renderFix(); $('#fixp').hidden=false; $('#scrim').hidden=false; };
+$('#scrim').onclick=closeFix;
+
 $('#next').onclick=()=>{ idx++; if(idx>=Q.length) finish(); else show(); };
+
+/* ================= RESULT + EXCEL EXPORT ================= */
+function exportRows(list){ // list: [{a,n}]
+  const mo=Math.max(4,...list.map(e=>e.a.q.options.length)), letters=[...Array(mo)].map((_,i)=>L[i]);
+  const rows=[['No','Question',...letters,'Correct Answer','Your Answer','Result','Key Fixed?','Explanation','Topic']];
+  list.forEach(({a,n})=>{ const q=a.q;
+    rows.push([n+1,q.question,...letters.map((_,i)=>q.options[i]||''),L[q.correct],L[a.chosen],a.ok?'Correct':'Wrong',q.fixed?`Yes (file said ${L[q.orig]})`:'',q.explanation||'',[q.sec,q.tag].filter(Boolean).join(' · ')]); });
+  return {rows,widths:[6,60,...letters.map(()=>22),15,13,10,18,40,18]};
+}
+function baseName(){ const b=(fileName||'quiz').replace(/\.[^.]+$/,'').replace(/[^\w\-]+/g,'_')||'quiz'; return b; }
+function download(kind){
+  const all=answers.map((a,n)=>({a,n})), wrong=all.filter(e=>!e.a.ok), right=all.filter(e=>e.a.ok);
+  const sheet=(name,list)=>({name,...exportRows(list)});
+  const b=baseName();
+  if(kind==='all') dlBlob(buildXlsx([sheet('All questions',all)]),`${b}_all_questions.xlsx`);
+  else if(kind==='wrong') dlBlob(buildXlsx([sheet('Wrong questions',wrong)]),`${b}_wrong_questions.xlsx`);
+  else if(kind==='right') dlBlob(buildXlsx([sheet('Correct questions',right)]),`${b}_correct_questions.xlsx`);
+  else dlBlob(buildXlsx([sheet('All questions',all),sheet('Wrong questions',wrong),sheet('Correct questions',right)]),`${b}_full_report.xlsx`);
+}
 function finish(){
-  $('#quiz').hidden=true; const r=$('#result'); r.hidden=false;
-  const pct=Math.round(score/Q.length*100), wrongs=answers.filter(a=>!a.ok);
-  r.innerHTML=`<div class="card" style="text-align:center"><div>Your result</div><div class="big">${score} / ${Q.length}</div>
-    <div>${pct}% — ${pct>=80?'Excellent! 🎉':pct>=50?'Good, keep practising 👍':'Keep trying, you will improve 💪'}</div>
-    <div class="row" style="justify-content:center;margin-top:16px">
-      ${wrongs.length?'<button class="primary" id="rw">Retry wrong questions</button>':''}
-      <button id="ra">Retake all</button><button id="nw">New file</button></div></div>
-    <div class="card"><b>Review</b>${answers.map((a,n)=>`<div class="rv">${a.ok?'✅':'❌'} <b style="white-space:pre-line">${n+1}. ${esc(a.q.question)}</b><br>
-      Your answer: ${esc(a.q.options[a.chosen])}${a.ok?'':`<br>Correct answer: <b>${esc(a.q.options[a.q.correct])}</b>`}</div>`).join('')}</div>`;
+  $('#quiz').hidden=true; closeFix(); $('#result').hidden=false; renderResult();
+}
+function renderResult(){
+  const r=$('#result'), total=answers.length, wrongs=answers.filter(a=>!a.ok), rights=answers.filter(a=>a.ok), fixedN=answers.filter(a=>a.q.fixed).length;
+  const pct=Math.round(rights.length/total*100);
+  const keep=r.querySelector('.rvc'), st=keep?keep.scrollTop:0;
+  const items=answers.map((a,n)=>({a,n})).filter(e=>rvFilter==='wrong'?!e.a.ok:rvFilter==='right'?e.a.ok:true);
+  r.innerHTML=`
+    <div class="card res"><div class="ring" style="--p:${pct}"><div><div><b>${rights.length}</b><span>of ${total}</span></div></div></div>
+      <div><h2>${pct}% — ${pct>=80?'Excellent! 🎉':pct>=50?'Good, keep practising 👍':'Keep trying, you will improve 💪'}</h2>
+        <div class="chips"><span class="chip ok">✅ ${rights.length} correct</span><span class="chip bad">❌ ${wrongs.length} wrong</span>${fixedN?`<span class="chip">✏ ${fixedN} answer key${fixedN>1?'s':''} corrected by you</span>`:''}</div></div></div>
+    <div class="card dlc"><b>⬇ Download Excel</b>
+      <div class="row"><button class="primary" data-dl="all">All questions (${total})</button><button data-dl="wrong" ${wrongs.length?'':'disabled'}>Wrong only (${wrongs.length})</button><button data-dl="right" ${rights.length?'':'disabled'}>Correct only (${rights.length})</button><button data-dl="report">Full report (3 sheets)</button></div>
+      <div class="row">${wrongs.length?'<button id="rw">🔁 Retry wrong questions</button>':''}<button id="ra">↻ Retake all</button><button id="nw">📁 New file</button></div></div>
+    <div class="card rvc"><div class="tabs">
+      <button data-f="all" class="${rvFilter==='all'?'on':''}">All (${total})</button><button data-f="wrong" class="${rvFilter==='wrong'?'on':''}">Wrong (${wrongs.length})</button><button data-f="right" class="${rvFilter==='right'?'on':''}">Correct (${rights.length})</button></div>
+      ${items.length?items.map(({a,n})=>`<div class="rv"><div class="qq">${a.ok?'✅':'❌'} ${n+1}. ${esc(a.q.question)}${a.q.fixed?'<span class="fxd">key corrected</span>':''}</div>
+        <div>Your answer: <b>${L[a.chosen]}) ${esc(a.q.options[a.chosen])}</b></div>${a.ok?'':`<div>Correct answer: <b>${L[a.q.correct]}) ${esc(a.q.options[a.q.correct])}</b></div>`}
+        <label class="fixsel">✏ Answer key wrong? <select data-n="${n}"><option value="">Change correct answer…</option>${a.q.options.map((o,k)=>`<option value="${k}"${k===a.q.correct?' disabled':''}>${L[k]}) ${esc(o.length>70?o.slice(0,70)+'…':o)}${k===a.q.correct?'  (current)':''}</option>`).join('')}</select></label></div>`).join(''):'<p class="src">Nothing here.</p>'}</div>`;
+  r.querySelectorAll('[data-dl]').forEach(b=>b.onclick=()=>download(b.dataset.dl));
+  r.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{ rvFilter=b.dataset.f; renderResult(); });
+  r.querySelectorAll('select[data-n]').forEach(s=>s.onchange=()=>{ if(s.value==='') return; applyFix(+s.dataset.n,+s.value); renderResult(); });
   if(wrongs.length) $('#rw').onclick=()=>startQuiz(wrongs.map(a=>a.q));
   $('#ra').onclick=()=>startQuiz(answers.map(a=>a.q));
   $('#nw').onclick=()=>{ r.hidden=true; $('#setup').hidden=false; };
+  const nr=r.querySelector('.rvc'); if(nr&&keep) nr.scrollTop=st;
 }
 
 /* ================= SETUP ================= */
 let fileName='';
-function say(t,ok){ $('#smsg').innerHTML=t?`<div class="msg ${ok?'ok':''}">${t}</div>`:''; }
+function say(t,ok){ $('#smsg').innerHTML=t?`<div class="msg ${ok?'ok':''}" style="margin-top:0">${t}</div>`:''; }
+function summarize(name,good,skipped,skipList){
+  say(`✅ Loaded <b>${good.length}</b> questions from <b>${esc(name)}</b>. Press “Start Quiz”.`
+    +(skipped?`<br>⚠ ${skipped} row(s) skipped: ${esc(skipList.slice(0,8).join(', '))}${skipList.length>8?' …':''}`:''),true);
+}
 function readFile(f){
-  fileName=f.name; const rd=new FileReader();
-  rd.onload=()=>{ $('#paste').value=rd.result; say(`Loaded <b>${esc(f.name)}</b> (${rd.result.length.toLocaleString()} characters). Press “Make Quiz”.`,true); };
+  fileName=f.name; pendingGood=null;
+  if(/\.xlsx$/i.test(f.name)){
+    say('Reading Excel…',true);
+    f.arrayBuffer().then(readXlsx).then(rows=>{
+      const {good,skipped,skipList}=finalize(rowsToQuestions(rows));
+      if(!good.length){ say(`Read <b>${esc(f.name)}</b> but found no usable questions. Each row needs a <b>Question</b>, at least 2 options and a <b>Correct Answer</b> letter. Please use the blank template.`+(skipList.length?`<br>${esc(skipList.slice(0,6).join(', '))}`:'')); return; }
+      pendingGood=good; $('#paste').value=''; summarize(f.name,good,skipped,skipList);
+    }).catch(e=>say('Could not read this Excel file: '+esc(e.message||e)+'. Please save it as .xlsx and try again.'));
+    return;
+  }
+  if(/\.xls$/i.test(f.name)){ say('Old .xls files are not supported. In Excel choose File → Save As → “Excel Workbook (.xlsx)”.'); return; }
+  const rd=new FileReader();
+  rd.onload=()=>{ $('#paste').value=rd.result; say(`Loaded <b>${esc(f.name)}</b> (${rd.result.length.toLocaleString()} characters). Press “Start Quiz”.`,true); };
   rd.readAsText(f);
 }
 $('#drop').onclick=()=>$('#file').click();
-$('#file').onchange=e=>{ if(e.target.files[0]) readFile(e.target.files[0]) };
+$('#file').onchange=e=>{ if(e.target.files[0]) readFile(e.target.files[0]); e.target.value=''; };
 ['dragover','dragenter'].forEach(ev=>$('#drop').addEventListener(ev,e=>{e.preventDefault();$('#drop').classList.add('on')}));
 ['dragleave','drop'].forEach(ev=>$('#drop').addEventListener(ev,e=>{e.preventDefault();$('#drop').classList.remove('on')}));
 $('#drop').addEventListener('drop',e=>{ if(e.dataTransfer.files[0]) readFile(e.dataTransfer.files[0]) });
-$('#key').addEventListener('input',()=>{});
+$('#paste').addEventListener('input',()=>{ pendingGood=null; });
+$('#tpl').onclick=downloadTemplate;
+$('#clrfix').onclick=()=>{ try{ localStorage.removeItem(FKEY) }catch(e){} say('Saved answer-key corrections were cleared.',true); };
 
 $('#make').onclick=async()=>{
-  const t=$('#paste').value.trim(); if(!t){ say('Please upload a file or paste some questions first.'); return; }
+  const t=$('#paste').value.trim();
+  if(pendingGood && !t){ startQuiz(pendingGood); return; }
+  if(!t){ say('Please upload your Excel file first (or paste questions in the Advanced box).'); return; }
   const btn=$('#make'); let raw, note='';
   const md = !/\.(json|csv)$/i.test(fileName) && isMD(t);
   const keyed = !md && (t.match(/^\W*Answer\s*[:\-=]\s*\(?\s*[A-Ha-h]\b/gim)||[]).length>=3;
@@ -568,7 +864,7 @@ $('#make').onclick=async()=>{
       btn.disabled=true; await aiFill(need,(i,n)=>say(`🤖 AI is choosing answers for questions with no answer key… ${i} of ${n}`,true)); btn.disabled=false;
     }
     const still=raw.filter(r=>!r.answer&&r.options.length>=2).length, noOpt=raw.filter(r=>r.options.length<2).length;
-    note=` (${raw.length} questions read${keyed?', answers taken from your \u201cAnswer:\u201d lines':''}.)`+(noOpt?` ${noOpt} have no answer choices in the file (e.g. only List I / List II) and were skipped.`:'')+(still?` ${still} had no answer key and were skipped — turn on AI to answer them.`:'');
+    note=` (${raw.length} questions read${keyed?', answers taken from your “Answer:” lines':''}.)`+(noOpt?` ${noOpt} have no answer choices in the file and were skipped.`:'')+(still?` ${still} had no answer key and were skipped — turn on AI to answer them.`:'');
   }
   if($('#ai').checked && aiReady() && !structured){
     btn.disabled=true;
@@ -582,7 +878,7 @@ $('#make').onclick=async()=>{
   }
   if(!raw){ try{ raw=parseAny(fileName,t) }catch(e){ say('Could not read the file: '+esc(e.message)); return; } }
   const {good,skipped}=finalize(raw);
-  if(!good.length){ say('No valid questions found. Each question needs at least 2 options and an answer.'+note); return; }
+  if(!good.length){ say('No valid questions found. Each question needs at least 2 options and an answer. Tip: use the blank Excel template (Step 1).'+note); return; }
   const gs=good.filter(q=>q.guessed).length;
   say(`✅ Found <b>${good.length}</b> questions.`+(skipped?` ${skipped} skipped (no answer / no options).`:'')+(gs?` ${gs} had no answer key — AI chose them (marked ⚠).`:'')+note, true);
   startQuiz(good);
@@ -607,8 +903,8 @@ B) Carbon dioxide
 C) Nitrogen
 D) Hydrogen
 Answer: B`;
-$('#sample').onclick=()=>{ $('#paste').value=SAMPLE; fileName=''; say('Sample loaded. Press “Make Quiz”.',true); };
-$('#dl').onclick=()=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([SAMPLE],{type:'text/plain'})); a.download='sample-mcq.txt'; a.click(); };
+$('#sample').onclick=()=>{ $('#paste').value=SAMPLE; fileName=''; pendingGood=null; say('Sample loaded. Press “Start Quiz”.',true); };
+$('#dl').onclick=()=>dlBlob(new Blob([SAMPLE],{type:'text/plain'}),'sample-mcq.txt');
 </script>
 
 </body>
