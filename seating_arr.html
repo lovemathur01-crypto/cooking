@@ -155,6 +155,7 @@ body.printing .badge{border:1px solid #222;background:#fff!important;color:#111!
 <section id="arrangement" class="tab">
 <div class="card no-print"><h2>Room-wise Seating Arrangement</h2>
 <div class="toolbar"><button class="primary" onclick="printSeatingArrangement()">Print / Save PDF</button>
+<button class="primary" onclick="downloadSummaryExcel()">Download Summary Excel</button>
 <button onclick="exportArrangementCSV()">Export CSV</button>
 <button onclick="exportJSON()">Backup JSON</button></div></div>
 <div id="classWiseSummary"></div>
@@ -582,6 +583,33 @@ function orderSeats(groups,avoid){
   return seats;
 }
 
+/* Chooses who sits in one room so that no class (all sections together) takes more than half of it,
+   and no class is left so large that it cannot be separated in the later rooms. */
+function balancedRoom(st,live,L,later,k,pct,nextSeq){
+  const half=Math.ceil(L/2),limit=Math.min(half,Math.max(1,Math.floor(L*pct/100))),m=new Map();
+  live.forEach(z=>{const key=String(z.c.className).trim().toLowerCase();if(!m.has(key))m.set(key,{secs:[],rem:0,began:Infinity,i:z.i});
+    const g=m.get(key);g.secs.push(z);g.rem+=z.rem;if(z.began)g.began=Math.min(g.began,z.began);});
+  /* a class whose earlier section has started stays "in progress", so III-B follows III-A */
+  st.forEach(z=>{const g=m.get(String(z.c.className).trim().toLowerCase());if(g&&z.began)g.began=Math.min(g.began,z.began);});
+  const all=[...m.values()];
+  all.forEach(g=>{g.must=Math.max(0,g.rem-later);g.cap=Math.min(g.rem,Math.max(limit,g.must));});
+  /* order: classes that must sit now, then classes already in progress, then the largest waiting classes */
+  all.sort((a,b)=>(b.must>0)-(a.must>0)||b.must-a.must||a.began-b.began||b.rem-a.rem||a.i-b.i);
+  const ch=[];let room=0;
+  for(const g of all){if(ch.length>=k&&room>=L&&!g.must)break;ch.push(g);room+=g.cap;}
+  if(room<L)ch.forEach(g=>{g.cap=Math.min(g.rem,L);}); /* only one class is left: it cannot be separated */
+  let left=L;
+  const q=ch.map(g=>{const n=Math.min(g.must,g.cap,left);left-=n;return n;});
+  distributeSeats(left,ch.map(()=>1),ch.map((g,i)=>g.cap-q[i])).forEach((n,i)=>{q[i]+=n;});
+  const alloc=[];
+  ch.forEach((g,i)=>{
+    let need=q[i];
+    g.secs.sort((a,b)=>(!!b.began)-(!!a.began)||a.i-b.i);
+    for(const z of g.secs){if(need<=0)break;const n=Math.min(z.rem,need);if(!z.began)z.began=nextSeq();alloc.push([z,n]);need-=n;}
+  });
+  return alloc;
+}
+
 function buildArrangement(classes,rooms,rules){
   const warnings=[],N=classes.reduce((s,c)=>s+Number(c.total||0),0);
   const avail=rooms.filter(r=>r.available&&Number(r.capacity)>0).map(r=>({room:r,cap:Number(r.capacity)}));
@@ -607,7 +635,11 @@ function buildArrangement(classes,rooms,rules){
     let alloc=[];
     const live=st.filter(s=>s.rem>0);
     if(!live.length)return;
-    if(!rules.mixClasses){
+    if(rules.mixClasses&&rules.avoidSame){
+      /* seats still to come in later rooms for ONE class (half of each room, so nobody sits next to the same class) */
+      const later=avail.slice(avail.indexOf(x)+1).reduce((a,y)=>a+Math.ceil((loads.get(y)||0)/2),0);
+      alloc=balancedRoom(st,live,L,later,Math.min(prefC,Math.max(minC,Math.floor(L/blk))),pct,()=>++beganSeq);
+    }else if(!rules.mixClasses){
       let need=L;
       live.sort((a,b)=>(a.rem===a.c.total)-(b.rem===b.c.total)||a.i-b.i);
       for(const s of live){if(need<=0)break;const q=Math.min(s.rem,need);alloc.push([s,q]);need-=q;}
@@ -772,6 +804,77 @@ function renderArrangement(){
   }).join("");
 }
 
+/* ===== ONE-PAGE SUMMARY EXCEL (coloured, merged cells) ===== */
+function buildSummaryXlsx(){
+  const XML='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n',NS='xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
+  const R='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  /* cell styles: 1 title, 2 sub-title, 3 yellow header, 4 cyan, 5 white, 6 peach */
+  const rows=[],merges=[];
+  const text=(v,s)=>({v,s}),blank=s=>({v:"",s});
+  const addRow=(cells,height)=>{rows.push({cells,height});return rows.length;};
+  const st=db.setup,date=String(st.examDate||"").split("-").reverse().join("-");
+  addRow([text("Exam Seating Summary"+(st.examName?" - "+st.examName:"")+(st.session?" ("+st.session+")":""),1)],22);
+  addRow([text([date?"Date: "+date:"",st.examTime?"Time: "+st.examTime:""].filter(Boolean).join("  |  "),2)],17);
+  addRow(["Room of Class","Room Alloted for","Seating of Classes","Roll No.","","Number of Student","Total"].map(v=>text(v,3)),17);
+  addRow(["","","","From","To","",""].map(v=>text(v,3)),17);
+  merges.push("A1:G1","A2:G2","A3:A4","B3:B4","C3:C4","D3:E3","F3:F4","G3:G4");
+  let grand=0;
+  db.arrangement.forEach((room,n)=>{
+    const first=rows.length+1,last=first+room.allocations.length-1,mid=n%2?6:5;
+    const total=room.allocations.reduce((s,a)=>s+a.count,0);grand+=total;
+    const floor=String(getRoomInfo(room).floor??"").trim();
+    const floorText=floor?"\n("+(/floor/i.test(floor)?floor:floor+" Floor")+")":"";
+    const original=origClasses(room.roomName).join(", ")||"Not Assigned";
+    room.allocations.forEach((a,i)=>{
+      const r=first+i;
+      addRow([
+        i?blank(4):text(original+floorText,4),
+        i?blank(4):text(String(room.roomName),4),
+        text(a.className+"-"+a.section,mid),
+        text(a.from,mid),
+        text(a.to,mid),
+        {v:a.count,s:4,f:`E${r}-D${r}+1`},
+        i?blank(4):{v:total,s:4,f:`SUM(F${first}:F${last})`}
+      ],room.allocations.length===1?30:room.allocations.length===2?20:17);
+    });
+    if(last>first)["A","B","G"].forEach(c=>merges.push(c+first+":"+c+last));
+  });
+  const end=rows.length,g=end+1;
+  addRow([text("Grand Total",3),blank(3),blank(3),blank(3),blank(3),{v:grand,s:3,f:`SUM(F5:F${end})`},{v:grand,s:3,f:`SUM(G5:G${end})`}],18);
+  merges.push("A"+g+":E"+g);
+
+  const sheetData=rows.map((row,ri)=>`<row r="${ri+1}" ht="${row.height}" customHeight="1">`+row.cells.map((c,ci)=>{
+    const ref=colName(ci)+(ri+1),a=`r="${ref}" s="${c.s}"`;
+    if(c.f)return `<c ${a}><f>${c.f}</f><v>${c.v}</v></c>`;
+    if(typeof c.v==="number")return `<c ${a}><v>${c.v}</v></c>`;
+    if(c.v==="")return `<c ${a}/>`;
+    return `<c ${a} t="inlineStr"><is><t xml:space="preserve">${xesc(c.v)}</t></is></c>`;
+  }).join("")+"</row>").join("");
+  const cols=[18,13,22,13,13,13,12].map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join("");
+  const sheet=XML+`<worksheet ${NS}><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><cols>${cols}</cols><sheetData>${sheetData}</sheetData><mergeCells count="${merges.length}">${merges.map(m=>`<mergeCell ref="${m}"/>`).join("")}</mergeCells><printOptions horizontalCentered="1"/><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.2" footer="0.2"/><pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="1"/></worksheet>`;
+
+  const font=(sz,bold)=>`<font>${bold?"<b/>":""}<sz val="${sz}"/><name val="Arial"/></font>`;
+  const fill=rgb=>`<fill><patternFill patternType="solid"><fgColor rgb="FF${rgb}"/><bgColor indexed="64"/></patternFill></fill>`;
+  const xf=(f,fi,b)=>`<xf numFmtId="0" fontId="${f}" fillId="${fi}" borderId="${b}" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>`;
+  const side=n=>`<${n} style="thin"><color rgb="FF000000"/></${n}>`;
+  const styles=XML+`<styleSheet ${NS}><fonts count="4">${font(10)}${font(10,true)}${font(14,true)}${font(10)}</fonts>`+
+    `<fills count="6"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${fill("FFFF99")}${fill("66FFFF")}${fill("FFFFFF")}${fill("FCD5B4")}</fills>`+
+    `<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border>${["left","right","top","bottom"].map(side).join("")}<diagonal/></border></borders>`+
+    `<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>`+
+    `<cellXfs count="7"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>${xf(2,0,0)}${xf(1,0,0)}${xf(1,2,1)}${xf(0,3,1)}${xf(0,4,1)}${xf(0,5,1)}</cellXfs>`+
+    `<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+
+  const wb=XML+`<workbook ${NS} xmlns:r="${R}"><sheets><sheet name="Summary" sheetId="1" r:id="rId1"/></sheets></workbook>`;
+  const type="application/vnd.openxmlformats-officedocument.spreadsheetml.";
+  const ct=XML+`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${type}sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${type}worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="${type}styles+xml"/></Types>`;
+  const rel=list=>XML+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${list.map((x,i)=>`<Relationship Id="rId${i+1}" Type="${R}/${x[0]}" Target="${x[1]}"/>`).join("")}</Relationships>`;
+  return zipStore([{name:"[Content_Types].xml",text:ct},{name:"_rels/.rels",text:rel([["officeDocument","xl/workbook.xml"]])},{name:"xl/workbook.xml",text:wb},{name:"xl/_rels/workbook.xml.rels",text:rel([["worksheet","worksheets/sheet1.xml"],["styles","styles.xml"]])},{name:"xl/styles.xml",text:styles},{name:"xl/worksheets/sheet1.xml",text:sheet}]);
+}
+function downloadSummaryExcel(){
+  if(!db.arrangement.length)return alert("Please generate the seating arrangement first.");
+  downloadBlob("exam_seating_summary.xlsx",buildSummaryXlsx());
+}
+
 /* ===== VALIDATION ===== */
 function renderValidation(){
   const total=totalStudents();let allocated=0;
@@ -790,7 +893,7 @@ function renderValidation(){
   const w=db.warnings||[];
   $("validationOutput").innerHTML=`<div class="stats">${stat("Required Students",total)}${stat("Allocated",allocated)}${stat("Unallocated",total-allocated)}${stat("Duplicates",dups.length)}${stat("Room Problems",roomProblems.length)}${stat("Same-class Neighbours",adj.reduce((s,x)=>s+x[1],0))}</div>
   <div class="message ${valid?"successmsg":"error"}">${valid?"✓ VALID — Every student is allocated exactly once and no examination room exceeds capacity.":"✗ VALIDATION FAILED — generate an arrangement or check the problems below."}</div>
-  ${db.arrangement.length?`<div class="message ${adj.length?"warning":"successmsg"}">${adj.length?"Same-class neighbours: "+adj.map(x=>"Room "+esc(x[0])+" ("+x[1]+")").join(", ")+" — this happens only when one class (all its sections together) fills more than half a room.":"✓ No two students of the same class (any section) sit next to each other."}</div>`:""}
+  ${db.arrangement.length?`<div class="message ${adj.length?"warning":"successmsg"}">${adj.length?"Same-class neighbours: "+adj.map(x=>"Room "+esc(x[0])+" ("+x[1]+")").join(", ")+" — generate again; if this remains, one class (all its sections together) is too large to be separated with these rooms.":"✓ No two students of the same class (any section) sit next to each other."}</div>`:""}
   ${w.length?`<div class="message warning"><b>Rule warnings</b><ul>${w.map(x=>"<li>"+esc(x)+"</li>").join("")}</ul></div>`:""}
   ${roomProblems.length?`<div class="card"><h3>Room Capacity Problems</h3><ul>${roomProblems.map(p=>"<li>"+esc(p)+"</li>").join("")}</ul></div>`:""}
   <div class="card"><h3>Class Allocation Summary</h3><table><thead><tr><th>Class</th><th>Required</th><th>Allocated</th><th>Status</th></tr></thead><tbody>
