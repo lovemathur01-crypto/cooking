@@ -416,15 +416,27 @@ $("classFile").addEventListener("change",async e=>{
 /* ===== ROOMS ===== */
 const rin=(i,k,v,t)=>`<td><input ${t?`type="number" min="0"`:""} value="${esc(v)}" onchange="updateRoom(${i},'${k}',this.value)"></td>`;
 function renderRooms(){
-  $("roomTable").innerHTML=db.rooms.map((r,i)=>"<tr>"+rin(i,"name",r.name)+rin(i,"capacity",r.capacity,1)+`<td><input type="checkbox" ${r.available?"checked":""} onchange="updateRoom(${i},'available',this.checked)"></td>`+rin(i,"block",r.block||"")+rin(i,"floor",r.floor||"")+`<td><input style="min-width:180px" placeholder="e.g. III-A, III-B" value="${esc(origClasses(r.name).join(", "))}" onchange="updateRoomOriginal(${i},this.value)"></td><td><button class="danger" onclick="deleteRoom(${i})">Delete</button></td></tr>`).join("");
+  $("roomTable").innerHTML=db.rooms.map((r,i)=>"<tr>"+rin(i,"name",r.name)+rin(i,"capacity",r.capacity,1)+`<td><input type="checkbox" ${r.available?"checked":""} onchange="updateRoom(${i},'available',this.checked)"></td>`+rin(i,"block",r.block||"")+rin(i,"floor",r.floor||"")+`<td><input class="orig" style="min-width:180px" placeholder="e.g. III-A, III-B" value="${esc(origClasses(r.name).join(", "))}" onchange="updateRoomOriginal(${i},this.value)"></td><td><button class="danger" onclick="deleteRoom(${i})">Delete</button></td></tr>`).join("");
 }
 function updateRoomOriginal(i,text){
-  const room=db.rooms[i];
+  const room=db.rooms[i],boxes=document.querySelectorAll("#roomTable input.orig"),box=boxes[i];
+  const{missing}=parseClassList(text);
+  /* wrong name: change nothing and keep the typed text so it can be corrected */
+  if(missing.length){
+    box.classList.add("invalid");box.style.borderColor="#b91c1c";
+    alert("Not found in Class Master: "+missing.join(", ")+"\n\nNothing was changed. Please correct the name.\nAvailable classes: "+db.classes.map(classLabel).join(", "));
+    return;
+  }
+  box.classList.remove("invalid");box.style.borderColor="";
   db.classes.forEach(c=>{if(normRoom(c.normalRoom)&&normRoom(c.normalRoom)===normRoom(room.name))c.normalRoom="";});
-  room.origText=text;
-  const x=linkRoomClasses(room.name,text);
-  saveDatabase();renderRooms();
-  if(x.missing.length)alert("Not found in Class Master: "+x.missing.join(", "));
+  linkRoomClasses(room.name,text);
+  /* update only the Original Class boxes (the table is not rebuilt, so the cursor does not jump) */
+  db.rooms.forEach((r,n)=>{
+    const names=origClasses(r.name).join(", ");
+    r.origText=names;
+    if(boxes[n]&&!boxes[n].classList.contains("invalid"))boxes[n].value=names;
+  });
+  saveDatabase();renderClasses();renderArrangement();
 }
 function updateRoom(i,key,value){
   if(key==="name"){const old=db.rooms[i].name;db.classes.forEach(c=>{if(normRoom(c.normalRoom)&&normRoom(c.normalRoom)===normRoom(old))c.normalRoom=value;});}
@@ -449,13 +461,31 @@ function findClassesByLabel(lb){
   if(!hit.length)hit=db.classes.filter(c=>canonLabel(c.className)===k);
   return hit;
 }
-function linkRoomClasses(roomName,text,onlyBlank){
-  let linked=0;const missing=[];
-  String(text??"").split(/[,;\/\n&+|]+|\band\b/i).map(x=>x.trim()).filter(Boolean).forEach(lb=>{
-    const hit=findClassesByLabel(lb);
-    if(!hit.length)missing.push(lb);
-    hit.forEach(c=>{if(!onlyBlank||!String(c.normalRoom??"").trim()){c.normalRoom=String(roomName);linked++;}});
+/* Reads "III-A, III-B", "III-A III-B", "III-A, B", "III A & B" */
+function parseClassList(text){
+  const found=[],missing=[];let lastName="";
+  const add=hit=>{hit.forEach(c=>{if(!found.includes(c))found.push(c);});lastName=hit[0].className;};
+  /* a full class name, or only a section of the class typed just before it */
+  const lookup=lb=>{
+    let hit=findClassesByLabel(lb);
+    if(!hit.length&&lastName){const k=canonLabel(lastName+lb);hit=db.classes.filter(c=>canonLabel(c.className+c.section)===k);}
+    return hit;
+  };
+  String(text??"").split(/[,;\/\n&+|]+|\band\b/i).map(x=>x.trim()).filter(Boolean).forEach(part=>{
+    const whole=lookup(part);
+    if(whole.length)return add(whole);
+    const w=part.split(/\s+/);
+    for(let i=0;i<w.length;){
+      let j=w.length,hit=[];
+      for(;j>i;j--){hit=lookup(w.slice(i,j).join(" "));if(hit.length)break;}
+      if(hit.length){add(hit);i=j;}else{if(canonLabel(w[i]))missing.push(w[i]);i++;}
+    }
   });
+  return{found,missing};
+}
+function linkRoomClasses(roomName,text,onlyBlank){
+  let linked=0;const{found,missing}=parseClassList(text);
+  found.forEach(c=>{if(!onlyBlank||!String(c.normalRoom??"").trim()){c.normalRoom=String(roomName);linked++;}});
   return{linked,missing};
 }
 const ROOM_W=[12,10,11,12,10,28];
